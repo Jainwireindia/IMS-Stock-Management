@@ -466,7 +466,7 @@ input,select,textarea{font-weight:500}
 <script>
 'use strict';
 /* ───────── shell: login, loading the data, theme ───────── */
-const VERSION = 'v1.2.4', SHEET_SCRIPT = 'v2.2.1', ENTRY_URL = 'entry/';
+const VERSION = 'v1.2.5', SHEET_SCRIPT = 'v2.3.1', ENTRY_URL = 'entry/';
 const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwpYrxJhyc5gOd1ZABq3x0vYQdpmr2aixqcKCV8Sjv9Jo3IAdGboRMpHbW9_sSlA1aw/exec';   // new sheet (06-11-2026)
 // the old sheet's address, if a browser still has it saved, is dropped so it uses the new sheet
 try { if (localStorage.getItem('ims.url') === 'https://script.google.com/macros/s/AKfycbws7kmv6v4aR-UvP22BTQS7DtoMMFbrv4aKdbseCPuthXisC3wI7e9U-SOWMU_uDng/exec') localStorage.removeItem('ims.url'); } catch (e) {}
@@ -514,9 +514,12 @@ function buildD(a) {
   const addGod = (n, k) => { const key = low(n); if (!key || gIdx.has(key)) return gIdx.get(key); const nm = LOCS0.includes(String(n).toUpperCase()) ? String(n).toUpperCase() : n; gIdx.set(key, gods.length); gods.push(nm); godk.push(LOCS0.includes(nm) ? 'internal' : k || 'branch'); return gIdx.get(key); };
   LOCS0.forEach(l => addGod(l, 'internal'));
   (a.godowns || []).forEach(g => addGod(g.n, g.k));
-  const rows = [];
+  const rows = [], textQty = [], badRows = [];
   if (a.log) for (const dir of ['IN', 'OUT']) for (const r of a.log[dir] || []) {
     const [, date, prod, q, loc, typ] = r; const d = dk(date);
+    // qty typed with text ("5 Roll"): CURRENT STOCK does not count it, so the tool does not either — listed in Data checks
+    if (r[6] === 2) { textQty.push({ tab: dir === 'IN' ? 'STOCK IN' : 'STOCK OUT', row: r[0], date, prod, q: r[8] || String(q), loc, typ }); continue; }
+    if (prod && (d == null || !LOCS0.includes(loc) || q == null)) badRows.push({ tab: dir === 'IN' ? 'STOCK IN' : 'STOCK OUT', row: r[0], date, prod, q: q == null ? '(empty)' : String(q), loc: loc || '(empty)', typ, why: d == null ? 'date' : !LOCS0.includes(loc) ? 'godown' : 'qty' });
     if (q == null || d == null || !LOCS0.includes(loc) || !prod) continue;
     const g = r[7] ? addGod(String(r[7]).replace(/\s+/g, ' ').trim()) : -1;
     rows.push([d, prod, q, loc, typ, dir, g == null ? -1 : g]);
@@ -543,7 +546,7 @@ function buildD(a) {
   const asOf = sd.length ? Math.max(...sd) : (mv.length ? Math.max(...mv.map(m => m[0])) : 0);
   const b = new Date(base * 864e5);
   const xf = dk(a.xferFrom || '05-11-2026');
-  return { base: [b.getUTCFullYear(), b.getUTCMonth(), b.getUTCDate()], asOf, types: TYPES, locs: LOCS0, prods, mv, kgCats: KG_CATS, rawCats: RAW_CATS, gods, godk, xferDay: xf == null ? 1e9 : xf - base, xferFrom: a.xferFrom || '05-11-2026',
+  return { textQty, badRows, base: [b.getUTCFullYear(), b.getUTCMonth(), b.getUTCDate()], asOf, types: TYPES, locs: LOCS0, prods, mv, kgCats: KG_CATS, rawCats: RAW_CATS, gods, godk, xferDay: xf == null ? 1e9 : xf - base, xferFrom: a.xferFrom || '05-11-2026',
     catOrder: (a.settings && a.settings.categoryOrder) || [], at: a.at || '', hasLog: !!a.log };
 }
 
@@ -1659,6 +1662,33 @@ function renderItem() {
 }
 SEGH.itemF = v => { RP.item = v === 0 ? '' : v; renderItem(); };
 
+const CHK = {};
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-chk]'); if (!a) return; e.preventDefault();
+  const k = a.dataset.chk, th = s => '<th' + (/^(WH|BB2|BB1|Qty|Row|Total|Entries)/.test(s) ? ' class="n"' : '') + '>' + s + '</th>';
+  let title = '', sub = '', hd = [], body = '';
+  if (k === 'diff') {
+    title = 'Log vs CURRENT STOCK difference'; sub = 'Per godown: CURRENT STOCK / what the STOCK IN and STOCK OUT rows add up to. Click an item for its card.';
+    hd = ['Item', 'Category', 'WH', 'BB2', 'BB1', 'Total gap'];
+    body = CHK.diff.map(x => '<tr><td><a class="il" data-item="' + x.p.i + '">' + esc(x.p.p) + '</a></td><td class="small muted">' + esc(x.p.c) + '</td>' +
+      [0, 1, 2].map(g => { const d = r3(x.c[g] - x.e[g]); return '<td class="n">' + (Math.abs(d) > 0.01 ? '<b class="neg">' + fmt(x.c[g]) + ' / ' + fmt(x.e[g]) + '</b>' : '<span class="muted">' + fmt(x.c[g]) + '</span>') + '</td>'; }).join('') +
+      '<td class="n"><b>' + fmt(r3(x.c[0] + x.c[1] + x.c[2] - x.e[0] - x.e[1] - x.e[2])) + '</b></td></tr>').join('');
+  } else if (k === 'unk') {
+    title = 'Names in STOCK IN / OUT not in CURRENT STOCK'; sub = 'These names are in the entries but not in HELPER SHEET, so CURRENT STOCK leaves them out. Add each to HELPER SHEET with its category (entry tool → new product), or correct the name in the rows.';
+    hd = ['Name in the rows', 'Entries', 'WH', 'BB2', 'BB1', 'Last entry'];
+    body = P.filter(p => p.c === '(not in CURRENT STOCK)').map(p => { const g = [0, 0, 0]; let n = 0, last = -1; D.mv.forEach(m => { if (m[1] === p.i) { n++; g[m[3]] += m[5] ? -m[2] : m[2]; if (m[0] > last) last = m[0]; } });
+      return '<tr><td>' + esc(p.p) + '</td><td class="n">' + n + '</td>' + g.map(v => '<td class="n">' + fmt(r3(v)) + '</td>').join('') + '<td>' + (last >= 0 ? dStr(last) : '') + '</td></tr>'; }).join('');
+  } else {
+    const L = k === 'tq' ? CHK.tq : CHK.br;
+    title = k === 'tq' ? 'Qty typed with text' : 'Rows left out';
+    sub = k === 'tq' ? 'The Qty cell has text in it ("5 Roll", "20.5mtr"). CURRENT STOCK does not count such a cell, so neither does this tool. Type only the number in that row.' : 'These rows have no date (DD-MM-YYYY), no godown (WH / BB2 / BB1) or no quantity, so the reports leave them out.';
+    hd = ['Tab', 'Row', 'Date', 'Product', 'Qty', 'Godown', 'Type'].concat(k === 'br' ? ['Missing'] : []);
+    body = L.map(x => '<tr><td>' + x.tab + '</td><td class="n">' + x.row + '</td><td>' + esc(x.date) + '</td><td>' + esc(x.prod) + '</td><td class="n"><b>' + esc(x.q) + '</b></td><td>' + esc(x.loc) + '</td><td>' + esc(x.typ) + '</td>' + (k === 'br' ? '<td class="neg">' + x.why + '</td>' : '') + '</tr>').join('');
+  }
+  $('modalCard').innerHTML = '<div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 style="font-size:18px">' + title + '</h2><div class="muted small">' + sub + '</div></div><button class="x" id="mClose" aria-label="Close">✕</button></div>' +
+    '<div class="tw" style="max-height:520px;overflow:auto;margin-top:12px"><table><thead><tr>' + hd.map(th).join('') + '</tr></thead><tbody>' + body + '</tbody></table></div>';
+  $('modal').classList.add('on');
+}, SIG);
 function renderChecks() {
   const noW = P.filter(p => p.unit === 'pcs' && !p.kgPer && p.c !== '(not in CURRENT STOCK)').length;
   let tIn = 0, tOut = 0; D.mv.forEach(m => { if (isBrX(m)) return; if (m[4] === T['Transfer in']) tIn += m[2]; if (m[4] === T['Transfer Out']) tOut += m[2]; });
@@ -1666,19 +1696,27 @@ function renderChecks() {
   const neg = P.filter(p => p.tot < 0).length, fgNoSale = ITURNS().filter(x => !x.p.raw && x.st === 'nosale').length;
   const unknown = P.filter(p => p.c === '(not in CURRENT STOCK)');
   const A = attention();
-  const diff = P.filter(p => p.c !== '(not in CURRENT STOCK)' && Math.abs(p.tot - HIST.end[ASOF][p.i]) > 0.01);
+  // per godown: what the STOCK IN / OUT rows add up to (all dates), against CURRENT STOCK
+  const G3 = P.map(() => [0, 0, 0]);
+  D.mv.forEach(m => { G3[m[1]][m[3]] += m[5] ? -m[2] : m[2]; });
+  const diff = P.filter(p => p.c !== '(not in CURRENT STOCK)').map(p => ({ p, e: G3[p.i].map(r3), c: LOCS.map(l => r3(p[l] || 0)) }))
+    .filter(x => x.e.some((v, k) => Math.abs(v - x.c[k]) > 0.01));
+  const TQ = D.textQty || [], BR = D.badRows || [];
+  CHK.diff = diff; CHK.tq = TQ; CHK.br = BR;
   const rows = [
     ['Piece items with no average weight', noW, 'Left out of the kg figures (Inventory turns). Fill Avg weight in CURRENT STOCK.', 'r-inv'],
     ['Transfer out minus transfer in (qty), WH / BB2 / BB1', r2(tOut - tIn), 'Should be 0. A gap = goods in transit or a missed entry at the receiving godown. Transfers to / from other branches are left out (they have one side only).', 'r-xfer'],
     ['Transfers not matched (from ' + D.xferFrom + ')', xBad.length, 'A Transfer Out without its Transfer in (or the other way), a different quantity, or the Godown column empty.', 'r-xfer'],
     ['Items with negative total stock', neg, 'Stock went out before it was entered in.', 'r-neg'],
     ['Finished goods with stock but no sales', fgNoSale, 'Slow or dead stock to review.', 'r-slow'],
-    ['Names in STOCK IN / OUT not in CURRENT STOCK', unknown.length, unknown.map(p => p.p).join(', ') || '—', 'stock'],
-    ['Log vs CURRENT STOCK difference', diff.length, 'Items whose total in CURRENT STOCK differs from adding up the STOCK IN / OUT rows.', 'stock'],
+    ['Names in STOCK IN / OUT not in CURRENT STOCK', unknown.length, unknown.length ? unknown.map(p => p.p).join(', ') + ' — add them to HELPER SHEET (or fix the name in the rows), otherwise CURRENT STOCK does not count them.' : 'None', '#unk'],
+    ['Log vs CURRENT STOCK difference', diff.length, diff.length ? diff.map(x => x.p.p).join(', ') : 'None. (Items whose CURRENT STOCK per godown differs from adding up their STOCK IN / OUT rows.)', '#diff'],
+    ['Qty typed with text', TQ.length, TQ.length ? TQ.map(x => x.prod + ' "' + x.q + '"').join(', ') + ' — CURRENT STOCK does not count these rows: type only the number.' : 'None', '#tq'],
+    ['Rows left out (no date, godown or qty)', BR.length, BR.length ? BR.map(x => x.tab + ' row ' + x.row).join(', ') : 'None', '#br'],
     ['Missing entries (last 14 days)', A.miss.length, A.miss.join(' · ') || 'None', 'r-prod']
   ];
   $('t-r-checks').innerHTML = '<div class="card">' + head('Data checks', 'Each one makes the reports less accurate — aim for 0.') +
-    '<div class="tw"><table><thead><tr><th>Check</th><th class="n">Count</th><th>What it means</th><th></th></tr></thead><tbody>' + rows.map(r => '<tr><td>' + r[0] + '</td><td class="n"><b class="' + (r[1] ? 'neg' : '') + '">' + fmt(r[1]) + '</b></td><td class="small muted">' + esc(r[2]) + '</td><td><a class="go" data-goto="' + r[3] + '">Open →</a></td></tr>').join('') + '</tbody></table></div></div>';
+    '<div class="tw"><table><thead><tr><th>Check</th><th class="n">Count</th><th>What it means</th><th></th></tr></thead><tbody>' + rows.map(r => '<tr><td>' + r[0] + '</td><td class="n"><b class="' + (r[1] ? 'neg' : '') + '">' + fmt(r[1]) + '</b></td><td class="small muted">' + esc(r[2]) + '</td><td>' + (r[3][0] === '#' ? (r[1] ? '<a class="go" data-chk="' + r[3].slice(1) + '">Show →</a>' : '') : '<a class="go" data-goto="' + r[3] + '">Open →</a>') + '</td></tr>').join('') + '</tbody></table></div></div>';
 }
 
 /* ───────── navigation, roles, theme ───────── */
