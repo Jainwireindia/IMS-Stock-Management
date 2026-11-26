@@ -143,6 +143,20 @@ tr.skip td{opacity:.45}
 .seg button.short{box-shadow:inset 0 -3px 0 var(--bad)}
 select.short{border-color:var(--bad);box-shadow:inset 0 -3px 0 var(--bad)}
 .tag.t-br{background:var(--info-bg);color:var(--info)}
+/* copy to original sheet */
+.cpcard h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 4px}
+.cpcard .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 10px}
+.cpwrap{overflow:auto;max-height:460px;border:1px solid var(--line);border-radius:10px}
+.cpwrap table{border-collapse:collapse;width:100%;font-size:13px}
+.cpwrap th,.cpwrap td{padding:6px 9px;border-bottom:1px solid var(--line2);text-align:left;white-space:nowrap}
+.cpwrap th{position:sticky;top:0;background:var(--card);font-size:12px;color:var(--muted);font-weight:600}
+.cpwrap td.n{text-align:right}
+.cpwrap td.rn{color:var(--muted);font-size:12px}
+tr.cpd td{opacity:.45;filter:blur(.6px);transition:filter .15s,opacity .15s}
+tr.cpd:hover td{opacity:.8;filter:none}
+.cpcard.alldone{background:color-mix(in srgb,var(--card) 70%,var(--bg))}
+.cpcard.alldone .cpwrap{opacity:.75}
+
 .msg{padding:10px 13px;border-radius:9px;margin:8px 0;white-space:pre-line}
 .msg.ok{background:var(--ok-bg);color:var(--ok)} .msg.bad{background:var(--bad-bg);color:var(--bad)}
 .msg.warn{background:var(--warn-bg);color:var(--warn)} .msg.info{background:var(--info-bg);color:var(--info)}
@@ -341,6 +355,7 @@ input,select,textarea{font-weight:500}
   <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M5.2 18.8l1.4-1.4M17.4 6.6l1.4-1.4"/></g></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-auto" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></g></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></g></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4.4L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.6 4.4L20 16"/><path d="M20 20.5V16h-4.5"/></g></symbol>
 </svg>
 <div id="gate" hidden>
@@ -377,6 +392,7 @@ input,select,textarea{font-weight:500}
       <a data-t="xfer">Godown transfer</a>
       <a id="toCheck" href="sheet-check.html" target="_blank" title="Compare the Original IMS sheet with the Entry copy (opens in a new tab)">Sheet check ↗</a>
     </div>
+    <a data-t="copy"><svg width="20" height="20"><use href="#i-copy"/></svg><span class="lbl">Copy to original sheet</span></a>
     <a data-t="set"><svg width="20" height="20"><use href="#i-set"/></svg><span class="lbl">Settings</span></a>
     <a id="toDash" href="../" data-ext="1"><svg width="20" height="20"><use href="#i-chart"/></svg><span class="lbl">IMS Stock Dashboard</span></a>
   </nav>
@@ -497,6 +513,20 @@ input,select,textarea{font-weight:500}
 </section>
 
 <!-- SETTINGS -->
+<!-- COPY TO THE ORIGINAL SHEET -->
+<section class="tab" id="t-copy">
+  <div class="card">
+    <div class="row" style="align-items:center;gap:10px;flex-wrap:wrap">
+      <label>Day <input id="cpDay" inputmode="numeric" placeholder="DD-MM-YYYY" style="width:130px"></label>
+      <button class="b" id="cpToday">Today</button>
+      <button class="b" id="cpLoad">Show</button>
+      <span class="muted small" id="cpMsg"></span>
+    </div>
+    <p class="muted small" style="margin:10px 0 0">Everything written today in this tool's sheet: saved by the tool, or typed / pasted in the sheet itself. <b>New rows</b>: press Copy, open the same tab in the original IMS sheet, click column A of the first empty row and press Ctrl+V. Copied rows turn faded so you know they are done; you can still copy them again. <b>Changed rows</b> were already in the original sheet: change them there by hand (same row number, if both sheets are in step).</p>
+  </div>
+  <div id="cpBody"></div>
+</section>
+
 <section class="tab" id="t-set">
   <div class="card">
     <h2>Login and connection</h2>
@@ -549,8 +579,8 @@ input,select,textarea{font-weight:500}
 
 <script>
 'use strict';
-const VERSION = 'v2.2.4';
-const SHEET_SCRIPT = 'v2.2.1';
+const VERSION = 'v2.3.0';
+const SHEET_SCRIPT = 'v2.3.0';
 const DASH_URL = '../';   // the IMS Stock Dashboard (same site, one folder up)
 const LOCS = ['WH', 'BB2', 'BB1'];
 // Godowns (GODOWNS tab of the sheet): WH / BB2 / BB1 keep stock here; branches (Jain EKM, Calicut, Kannur, Office) are far away:
@@ -1842,7 +1872,7 @@ async function obSync() {
     OB.tries++; OB.lastErr = e.message === 'Failed to fetch' ? 'No connection to the sheet' : e.message;
     if (!S.token) { OB.busy = false; obStore(); obRender(); return; }   // login ended; sends again after logging in
   }
-  OB.busy = false; obStore(); obRender(); if (curTab === 'home') renderHome();
+  OB.busy = false; obStore(); obRender(); if (curTab === 'home') renderHome(); if (curTab === 'copy') setTimeout(() => loadToday(true), 500);
   if (OB.items.some(i => i.state === 'waiting')) {
     const wait = OB.tries ? Math.min(60000, 3000 * Math.pow(2, OB.tries - 1)) : 100;
     if (OB.tries) SYNCLOG.add({ k: 'retry', msg: 'attempt ' + OB.tries + ' failed (' + OB.lastErr + '), next try in ' + Math.round(wait / 1000) + 's', n: OB.items.filter(i => i.state === 'waiting').length });
@@ -2073,10 +2103,98 @@ const TITLES = {
   load: ['Loading list', 'Dispatched items into STOCK OUT'],
   quick: ['Quick entry', 'Purchases, returns, small sales, usage and corrections'],
   xfer: ['Godown transfer', 'One entry writes both sides of a transfer'],
+  copy: ['Copy to original sheet', 'Today’s rows of STOCK IN, STOCK OUT and HELPER SHEET, ready to paste'],
   set: ['Settings', 'Login, connection, production messages, sync report']
 };
 const lastSub = { entries: 'prod' };
 function groupOf(t) { return Object.keys(GROUPS).find(g => GROUPS[g].includes(t)) || null; }
+
+/* ───────── COPY TO THE ORIGINAL SHEET ─────────
+   The sheet script notes every row written in STOCK IN / STOCK OUT / HELPER SHEET per day (tool saves and hand edits).
+   Copy puts the rows on the clipboard as tab-separated text: pasted into Google Sheets they fill the cells A, B, C …
+   Copied rows are remembered in this browser (per day, tab, row and content) and shown faded; copying again is allowed. */
+const CP = { data: null, busy: false };
+const CPTABS = [['IN', 'STOCK IN', ['Date', 'Product', 'Qty in', 'Location', 'Type', 'Godown']], ['OUT', 'STOCK OUT', ['Date', 'Product', 'Qty out', 'Location', 'Type', 'Godown']], ['HELP', 'HELPER SHEET', ['Product', 'Category']]];
+function cpStore() { try { return JSON.parse(localStorage.getItem('imsEntry.copied') || '{}'); } catch (e) { return {}; } }
+function cpSave(o) {
+  try {   // keep 30 days
+    const keep = {}, lim = Date.now() - 30 * 864e5;
+    Object.keys(o).forEach(k => { if ((o[k].t || 0) > lim) keep[k] = o[k]; });
+    localStorage.setItem('imsEntry.copied', JSON.stringify(keep));
+  } catch (e) {}
+}
+const cpSig = row => row.r + '|' + row.v.join('\u0001');
+async function loadToday(quiet) {
+  if (!S.token || CP.busy) return;
+  const day = $('cpDay').value.trim() || todayStr();
+  if (!/^\d{2}-\d{2}-\d{4}$/.test(day)) { $('cpMsg').textContent = 'Day must be DD-MM-YYYY'; return; }
+  CP.busy = true; if (!quiet) $('cpMsg').textContent = 'Loading…';
+  try {
+    const j = await api('today', { day });
+    if (!j.ok) throw new Error(j.error === 'Unknown action' || /not allowed|unknown/i.test(j.error || '') ? 'The sheet script is older than ' + SHEET_SCRIPT + '. Paste the new Code.gs and deploy a new version.' : j.error);
+    if (!j.tabs) throw new Error('The sheet script is older than ' + SHEET_SCRIPT + '. Paste the new Code.gs and deploy a new version.');
+    CP.data = j; $('cpMsg').textContent = 'Checked ' + hmNow(); renderCopy();
+  } catch (e) { $('cpMsg').textContent = e.message === 'Failed to fetch' ? 'Could not reach the sheet script.' : e.message; }
+  finally { CP.busy = false; }
+}
+function renderCopy() {
+  const j = CP.data; if (!j) return;
+  const st = cpStore();
+  let h = '';
+  for (const [k, name, cols] of CPTABS) {
+    const t = j.tabs[k] || { rows: [] }, key = j.day + '|' + k, done = new Set((st[key] && st[key].s) || []);
+    const nw = t.rows.filter(r => r.isNew), ch = t.rows.filter(r => !r.isNew);
+    const left = nw.filter(r => !done.has(cpSig(r)));
+    const all = nw.length && !left.length;
+    const firstAt = nw.length ? nw[0].r : null;
+    h += '<div class="card cpcard' + (all ? ' alldone' : '') + '" data-k="' + k + '"><h2>' + name +
+      (nw.length ? (all ? ' <span class="tag t-ok">✓ all ' + nw.length + ' copied</span>' : ' <span class="tag t-warn">' + left.length + ' of ' + nw.length + ' not copied yet</span>') : ' <span class="tag">no new rows</span>') +
+      (ch.length ? ' <span class="tag t-bad">' + ch.length + ' changed</span>' : '') + '</h2>';
+    if (nw.length) {
+      h += '<div class="acts">' +
+        (left.length && left.length < nw.length ? '<button class="b p" data-cp="' + k + '" data-w="left">Copy ' + left.length + ' not copied</button><button class="b" data-cp="' + k + '" data-w="all">Copy all ' + nw.length + ' again</button>'
+          : '<button class="b' + (all ? '' : ' p') + '" data-cp="' + k + '" data-w="all">' + (all ? 'Copied ✓ · copy ' + nw.length + ' row' + (nw.length > 1 ? 's' : '') + ' again' : 'Copy ' + nw.length + ' row' + (nw.length > 1 ? 's' : '')) + '</button>') +
+        '<span class="muted small">Row' + (nw.length > 1 ? 's ' + firstAt + '–' + nw[nw.length - 1].r : ' ' + firstAt) + ' in this sheet. In the original, paste at the first empty row' + (firstAt ? ' (row ' + firstAt + ' if both sheets are in step)' : '') + '.</span></div>';
+      h += cpTable(nw, cols, done);
+    }
+    if (ch.length) {
+      h += '<h3 style="margin:14px 0 4px">Changed today in rows that were already there</h3><p class="muted small" style="margin:0 0 8px">Do not paste these at the end: find the same row in the original ' + name + ' and change it to match.</p>' +
+        '<div class="acts"><button class="b" data-cp="' + k + '" data-w="ch">Copy ' + ch.length + ' changed row' + (ch.length > 1 ? 's' : '') + '</button></div>' + cpTable(ch, cols, done);
+    }
+    h += '</div>';
+  }
+  $('cpBody').innerHTML = h;
+}
+function cpTable(rows, cols, done) {
+  return '<div class="cpwrap"><table><thead><tr><th>Row</th>' + cols.map((c, i) => '<th' + (/^Qty/.test(c) ? ' style="text-align:right"' : '') + '>' + c + '</th>').join('') + '<th></th></tr></thead><tbody>' +
+    rows.map(r => '<tr' + (done.has(cpSig(r)) ? ' class="cpd" title="Copied before"' : '') + '><td class="rn">' + r.r + '</td>' + r.v.map((x, i) => '<td' + (/^Qty/.test(cols[i]) ? ' class="n"' : '') + '>' + esc(x) + '</td>').join('') +
+      '<td>' + (r.hand ? '<span class="tag" title="Typed or pasted in the sheet, not saved by the tool">in sheet</span>' : '') + '</td></tr>').join('') + '</tbody></table></div>';
+}
+async function cpWrite(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+  const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} ta.remove(); return ok;
+}
+$('cpBody').addEventListener('click', async e => {
+  const b = e.target.closest('[data-cp]'); if (!b || !CP.data) return;
+  const k = b.dataset.cp, w = b.dataset.w, t = CP.data.tabs[k], key = CP.data.day + '|' + k, st = cpStore();
+  const done = new Set((st[key] && st[key].s) || []);
+  const rows = w === 'ch' ? t.rows.filter(r => !r.isNew) : t.rows.filter(r => r.isNew && (w === 'all' || !done.has(cpSig(r))));
+  if (!rows.length) return;
+  const clean = v => String(v).replace(/[\t\r\n]+/g, ' ');
+  const ok = await cpWrite(rows.map(r => r.v.map(clean).join('\t')).join('\n'));
+  if (!ok) { $('cpMsg').textContent = 'The browser did not allow copying. Select the rows in the table and press Ctrl+C.'; return; }
+  rows.forEach(r => done.add(cpSig(r)));
+  st[key] = { s: [...done], t: Date.now() }; cpSave(st);
+  $('cpMsg').textContent = rows.length + ' row' + (rows.length > 1 ? 's' : '') + ' of ' + CPTABS.find(x => x[0] === k)[1] + ' copied · paste with Ctrl+V in the original sheet';
+  renderCopy();
+});
+$('cpLoad').onclick = () => loadToday();
+$('cpToday').onclick = () => { $('cpDay').value = todayStr(); loadToday(); };
+$('cpDay').addEventListener('keydown', e => { if (e.key === 'Enter') loadToday(); });
+$('cpDay').addEventListener('input', e => { const el = e.target; let v = el.value.replace(/\D/g, '').slice(0, 8), o = v.slice(0, 2); if (v.length > 2) o += '-' + v.slice(2, 4); if (v.length > 4) o += '-' + v.slice(4); el.value = o; });
+setInterval(() => { if (curTab === 'copy' && document.visibilityState === 'visible') loadToday(true); }, 60000);
+
 function showTab(t) {
   if (GROUPS[t]) t = lastSub[t];
   const grp = groupOf(t);
@@ -2094,6 +2212,7 @@ function showTab(t) {
   document.body.classList.remove('drawer');
   if (t === 'home') renderHome();
   if (t === 'set') { srRender(); fillProdCfg(); }
+  if (t === 'copy') { if (!$('cpDay').value) $('cpDay').value = todayStr(); loadToday(); }
 }
 $('nav').addEventListener('click', e => {
   const b = e.target.closest('a[data-t]'); if (!b) return;
