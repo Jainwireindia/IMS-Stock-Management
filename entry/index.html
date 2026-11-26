@@ -579,8 +579,8 @@ input,select,textarea{font-weight:500}
 
 <script>
 'use strict';
-const VERSION = 'v2.3.0';
-const SHEET_SCRIPT = 'v2.3.0';
+const VERSION = 'v2.3.1';
+const SHEET_SCRIPT = 'v2.3.2';
 const DASH_URL = '../';   // the IMS Stock Dashboard (same site, one folder up)
 const LOCS = ['WH', 'BB2', 'BB1'];
 // Godowns (GODOWNS tab of the sheet): WH / BB2 / BB1 keep stock here; branches (Jain EKM, Calicut, Kannur, Office) are far away:
@@ -823,7 +823,9 @@ function ingest(a) {
   $('dlp').innerHTML = S.products.map(p => '<option value="' + esc(p.p) + '">').join('');
   S.wireProds = S.products.filter(p => /wire/i.test(p.c) && !/mesh|barbed|nail/i.test(p.c + ' ' + p.p));
   $('dlw').innerHTML = '<option value="No wire">' + S.wireProds.map(p => '<option value="' + esc(p.p) + '">').join('');
-  S.cats = [...new Set(S.products.map(p => p.c).filter(Boolean))].sort();
+  // categories: the list in HELPER SHEET column G (Sheet Script v2.3.2+); older scripts: the ones in use
+  S.catList = Array.isArray(a.cats) && a.cats.length ? a.cats.slice() : null;
+  S.cats = S.catList ? S.catList.slice() : [...new Set(S.products.map(p => p.c).filter(Boolean))].sort();
   $('dlc').innerHTML = S.cats.map(c => '<option value="' + esc(c) + '">').join('');
 }
 function renderFinderInfo() {
@@ -891,7 +893,7 @@ function prodCell(r, i, grid) {
   if (r.adding) {
     h += '<div class="newp"><b class="small">Add a new product to the HELPER SHEET</b>' +
       '<div class="row"><input ' + at + ' data-f="newName" value="' + esc(r.newName) + '" placeholder="Product name as it should appear"></div>' +
-      '<div class="row"><input ' + at + ' data-f="newCat" list="dlc" value="' + esc(r.newCat) + '" placeholder="Category"></div>' +
+      catField(r, at) +
       (r.newErr ? '<div class="small" style="color:var(--bad)">' + esc(r.newErr) + '</div>' : '') +
       '<div class="row"><button class="b p" ' + at + ' data-act="newsave"' + (r.newBusy ? ' disabled' : '') + '>' + (r.newBusy ? 'Adding…' : 'Add product') + '</button><button class="b" ' + at + ' data-act="newcancel">Cancel</button></div></div>';
     return h;
@@ -1744,6 +1746,7 @@ document.addEventListener('change', e => {
   else if (f === 'wkg') { (r.wkgTxt = r.wkgTxt || [])[+t.dataset.wi] = t.value.trim(); typedKg(r); }
   else if (f === 'name' && g === 'pt') { r.name = t.value.replace(/\s+/g, ' ').trim(); typedResolve(r, true); typedKg(r); }
   else if (f === 'newName' || f === 'newCat') { r[f] = t.value; return; }
+  else if (f === 'newCatSel') { r.catNew = t.value === '__new'; r.newCat = r.catNew ? '' : t.value; rerender(g); return; }
   else r[f] = t.value;
   rerender(g);
 });
@@ -1764,17 +1767,29 @@ document.addEventListener('click', e => {
   else if (a === 'newsave') { addProduct(g, r); return; }
   rerender(g);
 });
+// category for a new product: a list from HELPER SHEET column G; a name not in it needs "New category" ticked
+const catHit = c => S.cats.find(x => norm(x) === norm(c));
+function catField(r, at) {
+  const c = (r.newCat || '').trim(), hit = c && catHit(c), isNew = c && !hit && S.catList;
+  return '<div class="row"><select ' + at + ' data-f="newCatSel"><option value="">— Category —</option>' + S.cats.map(x => '<option' + (hit === x ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '<option value="__new"' + (isNew || r.catNew ? ' selected' : '') + '>+ New category…</option></select>' +
+    (isNew || r.catNew ? '<input ' + at + ' data-f="newCat" value="' + esc(isNew ? c : '') + '" placeholder="New category name">' : '') + '</div>' +
+    (isNew || r.catNew ? '<div class="small muted">A new category is added to the list in HELPER SHEET column G. Check the list first, so "SPL Chainlink" and "Spl ChainLink" do not become two.</div>' : '');
+}
 function cleanNewName(s) { return String(s).replace(/\((?:check|confirm)[^)]*\)/ig, '').replace(/\s+/g, ' ').trim(); }
 async function addProduct(g, r) {
   const card = document.querySelector('[data-g="' + g + '"][data-f="newName"]');
-  r.newName = (r.newName || '').replace(/\s+/g, ' ').trim(); r.newCat = (r.newCat || '').trim();
+  r.newName = (r.newName || '').replace(/\s+/g, ' ').trim(); r.newCat = (r.newCat || '').replace(/\s+/g, ' ').trim();
+  if (r.newCat && catHit(r.newCat)) r.newCat = catHit(r.newCat);   // same category, other spelling → the list's spelling
   if (!r.newName || !r.newCat) { r.newErr = 'Fill in both the product name and the category.'; rerender(g); return; }
   if (canon(r.newName)) { r.prod = canon(r.newName); r.how = 'manual'; r.adding = false; rerender(g); return; }
   r.newBusy = true; r.newErr = ''; rerender(g);
   try {
-    const j = await api('addProduct', { name: r.newName, category: r.newCat, src: r.src || '' });
+    const j = await api('addProduct', { name: r.newName, category: r.newCat, src: r.src || '', newCategory: !catHit(r.newCat) });
     r.newBusy = false;
     if (!j.ok) { r.newErr = j.error; rerender(g); return; }
+    if (j.category) r.newCat = j.category;
+    if (j.newCategory && !catHit(r.newCat)) { S.cats.push(r.newCat); if (S.catList) S.catList.push(r.newCat); $('dlc').insertAdjacentHTML('beforeend', '<option value="' + esc(r.newCat) + '">'); }
+    r.catNew = false;
     addLocalProduct({ c: r.newCat, p: j.name, WH: 0, BB1: 0, BB2: 0, tot: 0, st: '', nw: true });
     r.prod = j.name; r.how = 'manual'; r.adding = false;
     if (g === 'prod' && wantsWire(r) && r.wireHow !== 'manual') { Object.assign(r, resolveWire(r)); if (r.sec) typedKg(r); }
