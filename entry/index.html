@@ -422,7 +422,7 @@ input,select,textarea{font-weight:500}
 <section class="tab" id="t-prod">
   <div class="card">
     <h2>1 · Paste the production messages</h2>
-    <p class="muted small">Paste all of the day's messages in one go (BB1 day, BB1 night, BB2 day, BB2 night). BB1 items go into stock as written. For BB2 only the <b>Coiling machine</b> rolls go into stock; the M-2 / M-3 counts are used for the Excel only.</p>
+    <p class="muted small">Paste all of the day's messages in one go (BB1 day, BB1 night, BB2 day, BB2 night). BB1 items go into stock as written. BB2: the M-2 / M-3 rolls go into stock as <b>WC</b> rolls (without coiling) and their wire (rolls × kg) comes out of stock. <b>Coiling machine</b> rolls go into stock as the coiled item and the same number of WC rolls comes out (or "No WC").</p>
     <textarea id="pmText" rows="9" placeholder="Paste the WhatsApp production messages here"></textarea>
     <div class="row" style="margin-top:8px"><button class="b p" id="pmRead">Read messages</button><button class="b" id="pmClear">Clear everything</button><span id="pmMsg" class="small"></span></div>
     <div id="pmFound"></div>
@@ -441,7 +441,7 @@ input,select,textarea{font-weight:500}
     <div class="row" style="margin:8px 0"><button class="b" id="prodConfirmAll">Accept all suggestions</button><span class="muted small">Names and wires you confirm are remembered for next time.</span></div>
     <h3>Into STOCK IN as Production</h3>
     <div class="tw"><table id="prodTable" class="rt"></table></div>
-    <h3 style="margin-top:16px">Wire used → STOCK OUT as Usage</h3>
+    <h3 style="margin-top:16px">Wire and WC rolls used → STOCK OUT as Usage</h3>
     <div id="prodWires"></div>
     <div id="prodUsage" style="margin-top:12px"></div>
     <div class="sticky-save row"><button class="b p" id="prodSave">Save</button><span id="prodSaveMsg"></span></div>
@@ -579,7 +579,7 @@ input,select,textarea{font-weight:500}
 
 <script>
 'use strict';
-const VERSION = 'v2.3.1';
+const VERSION = 'v2.4.0';
 const SHEET_SCRIPT = 'v2.3.2';
 const DASH_URL = '../';   // the IMS Stock Dashboard (same site, one folder up)
 const LOCS = ['WH', 'BB2', 'BB1'];
@@ -823,6 +823,8 @@ function ingest(a) {
   $('dlp').innerHTML = S.products.map(p => '<option value="' + esc(p.p) + '">').join('');
   S.wireProds = S.products.filter(p => /wire/i.test(p.c) && !/mesh|barbed|nail/i.test(p.c + ' ' + p.p));
   $('dlw').innerHTML = '<option value="No wire">' + S.wireProds.map(p => '<option value="' + esc(p.p) + '">').join('');
+  if (!$('dlwc')) document.body.insertAdjacentHTML('beforeend', '<datalist id="dlwc"></datalist>');
+  $('dlwc').innerHTML = '<option value="No WC">' + S.products.filter(p => /^wc\b/i.test(p.p)).map(p => '<option value="' + esc(p.p) + '">').join('');
   // categories: the list in HELPER SHEET column G (Sheet Script v2.3.2+); older scripts: the ones in use
   S.catList = Array.isArray(a.cats) && a.cats.length ? a.cats.slice() : null;
   S.cats = S.catList ? S.catList.slice() : [...new Set(S.products.map(p => p.c).filter(Boolean))].sort();
@@ -959,7 +961,7 @@ function wireParts(w) { return !w || w === '-' ? [] : w.split(/\s*\+\s*/).filter
 function canonWire(text) {
   const t = String(text || '').trim();
   if (!t) return '';
-  if (/^(-|no wire|none|no)$/i.test(t)) return '-';
+  if (/^(-|no wire|no wc|none|no)$/i.test(t)) return '-';
   const parts = wireParts(t).map(canon);
   return parts.length && parts.every(Boolean) ? parts.join(' + ') : null;   // null = not a product name
 }
@@ -998,23 +1000,38 @@ function resolveWire(r) {
   if (S.wires.has(k)) return { wire: S.wires.get(k), wireHow: 'learned', wireAlts: [] };
   const byP = r.prod ? S.wireByProd.get(norm(r.prod)) : null;
   if (byP) return { wire: byP, wireHow: 'item', wireAlts: [] };
+  if (r.k === 'bb2m') return r.mm ? bb2Wire({ mm: r.mm }) : { wire: '', wireHow: 'pick', wireAlts: [] };
+  if (r.k === 'coil') { const c = wcCands(r.mm, r.ft, r.lite); return c.length ? { wire: c[0], wireHow: 'suggested', wireAlts: c.slice(1) } : { wire: '', wireHow: 'pick', wireAlts: [] }; }
   const mm = wireThick(r.src), fams = wireFamilies(r.src);
   if (mm == null || !fams.length) return { wire: '', wireHow: 'pick', wireAlts: [] };
   const found = fams.map(f => nearestWire(f, mm));
   if (found.some(x => !x.length)) return { wire: '', wireHow: 'pick', wireAlts: [].concat(...found) };
   return { wire: found.map(x => x[0]).join(' + '), wireHow: 'suggested', wireAlts: found.length === 1 ? found[0].slice(1) : [] };
 }
+// WC (without coiling) rolls in the product list that fit a roll size: same height (ft) and Lite / normal, nearest wire size
+function wcCands(mm, ft, lite) {
+  if (!S.products) return [];
+  const out = [];
+  for (const p of S.products) {
+    const n = norm(p.p); if (!/^wc\b/.test(n)) continue;
+    const d = wireMm(n), f = /mm\s*x\s*(\d+(?:\.\d+)?)/.exec(n);
+    if (d == null || !f || +f[1] !== +ft || /lite/.test(n) !== !!lite) continue;
+    const e = Math.abs(d - mm); if (e <= 0.15) out.push([e, p.p]);
+  }
+  return out.sort((a, b) => a[0] - b[0]).map(x => x[1]);
+}
+const isUseRow = r => r.k === 'coil';   // the "wire" of a coiled roll is the WC roll it was made from (counted in rolls)
 function wireOpen(r) { return r.wireHow === 'suggested' || r.wireHow === 'pick' || !r.wire; }
 function wireTag(r) {
   return ({ learned: '<span class="tag t-ok">✓ learned</span>', item: '<span class="tag t-ok">✓ same item</span>', manual: '<span class="tag t-ok">✓ chosen</span>', auto: '<span class="tag t-ok">✓ by size</span>',
     suggested: '<span class="tag t-warn">check</span>' })[r.wireHow] || '<span class="tag t-bad">pick wire</span>';
 }
 function wireCell(r, i, g) {
-  const at = 'data-g="' + (g || 'prod') + '" data-i="' + i + '"';
-  let h = '<input class="pin' + (wireOpen(r) ? ' bad' : '') + '" list="dlw" ' + at + ' data-f="wire" value="' + esc(r.wire === '-' ? 'No wire' : r.wire) + '" placeholder="Wire used">';
+  const at = 'data-g="' + (g || 'prod') + '" data-i="' + i + '"', wc = isUseRow(r), none = wc ? 'No WC' : 'No wire';
+  let h = '<input class="pin' + (wireOpen(r) ? ' bad' : '') + '" list="' + (wc ? 'dlwc' : 'dlw') + '" ' + at + ' data-f="wire" value="' + esc(r.wire === '-' ? none : r.wire) + '" placeholder="' + (wc ? 'WC rolls used' : 'Wire used') + '">';
   if (wireOpen(r)) h += '<div class="chips">' + (r.wireHow === 'suggested' && r.wire ? '<button class="chip" ' + at + ' data-act="wok">✓ use this</button>' : '') +
     (r.wireAlts || []).slice(0, 3).map(w => '<button class="chip" ' + at + ' data-act="wpick" data-p="' + esc(w) + '">' + esc(w) + '</button>').join('') +
-    '<button class="chip" ' + at + ' data-act="wpick" data-p="-">No wire</button></div>';
+    '<button class="chip" ' + at + ' data-act="wpick" data-p="-">' + none + '</button></div>';
   return h;
 }
 function usageKg(r) {
@@ -1059,8 +1076,10 @@ const PM = (() => {
     return '1/2x1/2x' + (map[k] || k) + 'mmx' + (+ft) + 'x50' + (lite ? ' Lite' : '');
   }
 
+  // the machine (M-2 / M-3) rolls are WC (without coiling) rolls; this is the message name the tool learns them under
+  const wcName = (mm, ft, lite) => 'WC ' + (+mm) + 'mmx' + (+ft) + 'ft' + (lite ? ' lite' : '');
   const RE_ROLL = /(\d+(?:\.\d+)?)\s*\.?\s*mm\s*x\s*(\d+(?:\.\d+)?)\s*(?:ft|feet)\s*[=\-–:]?\s*(\d+(?:\.\d+)?)\s*(?:roll|rolls|r\b)/i;
-  const RE_KG = /\(\s*(\d+(?:\.\d+)?)\s*\.?\s*kg\s*\)/i;
+  const RE_KG = /\(\s*(\d+(?:\.\d+)?)\s*\.?\s*(?:kg)?\s*\)/i;   // (65.kg) · (58.500)
   const RE_WIRE = /^(\d+(?:\.\d+)?)\s*\.?\s*mm\s*[=\-–:]?\s*\(?\s*(\d+(?:\.\d+)?)\s*\.?\s*kg/i;
 
   // Splits the pasted text into messages: a message starts at a line with "production"
@@ -1106,7 +1125,7 @@ const PM = (() => {
   }
 
   function parseBB2(b, res, cfg) {
-    let mode = 'machine', machine = null, lastRoll = null;
+    let mode = 'machine', machine = null, lastRoll = null, wPend = null;
     for (const line of b.lines) {
       if (/^[-_=.'\s]+$/.test(line)) continue;
       let m = /^m\s*[-–]?\s*(\d)\b(.*)$/i.exec(line);
@@ -1119,20 +1138,26 @@ const PM = (() => {
       if (/wire\s*used/i.test(line)) { mode = 'wire'; lastRoll = null; continue; }
       if (/coil/i.test(line) && !RE_ROLL.test(line)) { mode = 'coil'; lastRoll = null; continue; }
       if (/^(off|stop|stopped|no production|idle)\b/i.test(line)) { const mc = res.machines.filter(x => x.shift === b.shift && x.machine === machine).pop(); if (mode === 'machine' && mc) mc.off = true; continue; }
-      if (mode === 'wire') {
+      if (mode === 'wire') {   // only compared with rolls × kg; never a stock row
         m = RE_WIRE.exec(line);
-        if (m) { res.wires.push({ loc: 'BB2', shift: b.shift, mm: +m[1], kg: num(m[2]), lite: /lite/i.test(line), raw: line }); continue; }
+        if (m) { res.wires.push({ loc: 'BB2', shift: b.shift, mm: +m[1], kg: num(m[2]), lite: /lite/i.test(line), raw: line }); wPend = null; continue; }
+        m = /(\d+(?:\.\d+)?)\s*\.?\s*mm/i.exec(line);
+        const k = RE_KG.exec(line);
+        if (m && k) { res.wires.push({ loc: 'BB2', shift: b.shift, mm: +m[1], kg: num(k[1]), lite: /lite/i.test(line), raw: line }); wPend = null; continue; }
+        if (m) { wPend = { mm: +m[1], lite: /lite/i.test(line), raw: line }; continue; }
+        if (k && wPend) { res.wires.push({ loc: 'BB2', shift: b.shift, mm: wPend.mm, kg: num(k[1]), lite: wPend.lite, raw: wPend.raw + ' ' + line }); wPend = null; continue; }
+        continue;
       } else {
         m = RE_ROLL.exec(line);
         if (m) {
           const lite = /lite/i.test(line);
-          const it = { loc: 'BB2', shift: b.shift, mm: +m[1], ft: +m[2], count: num(m[3]), lite, raw: line, src: bb2Name(m[1], m[2], lite, cfg) };
+          const it = { loc: 'BB2', shift: b.shift, mm: +m[1], ft: +m[2], count: num(m[3]), lite, raw: line, src: bb2Name(m[1], m[2], lite, cfg), wc: wcName(m[1], m[2], lite) };
           if (mode === 'coil') { it.kind = 'coil'; }
           else { it.kind = 'bb2m'; it.machine = machine || 'M-2'; const k = RE_KG.exec(line); it.perKg = k ? num(k[1]) : null; const mc = res.machines.find(x => x.shift === b.shift && x.machine === it.machine); if (mc) mc.off = false; }
           res.items.push(it); lastRoll = it; continue;
         }
         m = RE_KG.exec(line);
-        if (m && lastRoll && lastRoll.kind === 'bb2m' && lastRoll.perKg == null) { lastRoll.perKg = num(m[1]); if (/lite/i.test(line) && !lastRoll.lite) { lastRoll.lite = true; lastRoll.src = bb2Name(lastRoll.mm, lastRoll.ft, true, cfg); } continue; }
+        if (m && lastRoll && lastRoll.kind === 'bb2m' && lastRoll.perKg == null) { lastRoll.perKg = num(m[1]); if (/lite/i.test(line) && !lastRoll.lite) { lastRoll.lite = true; lastRoll.src = bb2Name(lastRoll.mm, lastRoll.ft, true, cfg); lastRoll.wc = wcName(lastRoll.mm, lastRoll.ft, true); } continue; }
       }
       if (/\d/.test(line)) res.notes.push({ shift: b.shift, loc: 'BB2', line, why: 'not understood' });
     }
@@ -1200,15 +1225,15 @@ const PM = (() => {
     const teams = [...new Set(bb1.map(teamNo))].sort((a, b) => a - b);
     const subs = [];
     for (const t of [...new Set(teams.concat(off))].sort((a, b) => a - b)) {
-      cell(r, 0, 'TEAM ' + t + ' PRODUCTION', 'bB'); box(r, 4); r++;
       const its = bb1.filter(i => teamNo(i) === t);
-      if (!its.length) { cell(r, 0, 'off', 'off'); box(r, 4); r++; continue; }
+      cell(r, 0, 'TEAM ' + t + ' PRODUCTION', its.length ? 'bB' : 'offH'); box(r, 4, its.length ? 'b' : 'offH'); r++;
+      if (!its.length) { cell(r, 0, 'off', 'off'); box(r, 4, 'off'); r++; continue; }
       const from = r; its.forEach(i => line(i.src, i.count, i.perKg));
       subs.push(sum(from, r - 1));
     }
     box(r, 4); cell(r, 0, 'TOTAL BB1', 'bR'); merges.push('A' + r + ':C' + r);
     const tBB1 = r2(subs.reduce((s, x) => s + x.v, 0));
-    cell(r, 3, tBB1, 'big', subs.length ? subs.map(x => 'D' + x.at).reverse().join('+') : '0'); const tBB1at = r; r++;
+    cell(r, 3, tBB1, 'tV', subs.length ? subs.map(x => 'D' + x.at).reverse().join('+') : '0'); const tBB1at = r; r++;
 
     // ── BB2 (machine counts, as the office does) ──
     head('BB2 PRODUCTION', ['NOS', 'PER KG', 'TOTAL'], 'yel'); box(r, 4); r++;
@@ -1226,8 +1251,8 @@ const PM = (() => {
     }
     box(r, 4); cell(r, 0, 'TOTAL BB2', 'bR'); merges.push('A' + r + ':C' + r);
     const tBB2 = r2(bb2subs.reduce((s, x) => s + x.v, 0));
-    cell(r, 3, tBB2, 'big', 'SUM(' + bb2subs.map(x => 'D' + x.at).join('+') + ')'); const tBB2at = r; r++;
-    r++; cell(r, 0, 'BARBED WIRE PRODUCTION', 'bB'); box(r, 4); merges.push('A' + r + ':D' + r); r++;
+    cell(r, 3, tBB2, 'tV', 'SUM(' + bb2subs.map(x => 'D' + x.at).join('+') + ')'); const tBB2at = r; r++;
+    r++; cell(r, 0, 'BARBED WIRE PRODUCTION', 'org'); box(r, 4, 'org'); merges.push('A' + r + ':D' + r); r++;
 
     // ── Barbed wire ──
     head('BARBED WIRE PRODUCTION', ['NOS', 'PER KG', 'TOTAL KG'], 'blu');
@@ -1235,33 +1260,33 @@ const PM = (() => {
     const bwFrom = r;
     if (!bw.length) line('NO PRODUCTION', 0, 0); else bw.forEach(t => line(t.name, t.count, perRoll(t.kg, t.count)));
     const tBWv = r2(rows.slice(bwFrom, r).reduce((s, x) => s + (x && x[3] ? x[3].v || 0 : 0), 0));
-    box(r, 4); cell(r, 0, 'TOTAL BARBED WIRE', 'bR'); merges.push('A' + r + ':C' + r); cell(r, 3, tBWv, 'big', 'SUM(D' + bwFrom + ':D' + (r - 1) + ')'); const tBWat = r; r++;
+    box(r, 4); cell(r, 0, 'TOTAL BARBED WIRE', 'bR'); merges.push('A' + r + ':C' + r); cell(r, 3, tBWv, 'tV', 'SUM(D' + bwFrom + ':D' + (r - 1) + ')'); const tBWat = r; r++;
 
     // ── Chainlink M1 / M2 ──
     box(r, 5); merges.push('A' + r + ':E' + r); r++;
-    cell(r, 0, 'CHAINLINK PRODUCTION', 'big'); box(r, 5); merges.push('A' + r + ':E' + r); r++;
+    cell(r, 0, 'CHAINLINK PRODUCTION', 'grn'); box(r, 5, 'grn'); merges.push('A' + r + ':E' + r); r++;
     const chSubs = [];
     for (const mc of ['ch1', 'ch2']) {
       head('CHAINLINK  ' + (mc === 'ch1' ? 'M1' : 'M2'), ['NOS', 'PER KG', 'TOTAL KG', 'SQ.FT'], 'blu');
       let from = 0;
       for (const sh of ['day', 'night']) {
-        cell(r, 0, sh.toUpperCase(), 'bB'); box(r, 5); r++; if (!from) from = r;
+        cell(r, 0, sh.toUpperCase(), 'yelB'); box(r, 5); r++; if (!from) from = r;
         const its = typed.filter(t => t.sec === mc && t.shift === sh && t.name);
         if (!its.length) line('No production', 0, 0, null);
         else its.forEach(t => line(t.name, t.count, perRoll(t.kg, t.count), sqftExpr(t.name)));
       }
       chSubs.push(sum(from, r - 1, true));
     }
-    box(r, 5); cell(r, 0, 'TOTAL CHAINLINK', 'bR'); merges.push('A' + r + ':C' + r);
+    box(r, 5); cell(r, 0, 'TOTAL CHAINLINK', 'bRw'); cell(r, 1, null, 'wb'); cell(r, 2, null, 'wb'); merges.push('A' + r + ':C' + r);
     const tCH = r2(chSubs.reduce((s, x) => s + x.v, 0)), tCHe = r3(chSubs.reduce((s, x) => s + x.e, 0));
-    cell(r, 3, tCH, 'big', 'SUM(' + chSubs.map(x => 'D' + x.at).join('+') + ')'); cell(r, 4, tCHe, 'big', 'SUM(' + chSubs.map(x => 'E' + x.at).join('+') + ')'); const tCHat = r; r++;
+    cell(r, 3, tCH, 'tR', 'SUM(' + chSubs.map(x => 'D' + x.at).join('+') + ')'); cell(r, 4, tCHe, 'tR', 'SUM(' + chSubs.map(x => 'E' + x.at).join('+') + ')'); const tCHat = r; r++;
     r++;
 
     // ── summary ──
     const sumRows = [['BB1 TOTAL PRODUCTION', tBB1, 'D' + tBB1at], ['BB2 TOTAL PRODUCTION', tBB2, 'D' + tBB2at], ['TOTAL BARBED WIRE', tBWv, 'D' + tBWat], ['CHAINLINK TOTAL PRODUCTION', tCH, 'D' + tCHat]];
     const s0 = r;
-    sumRows.forEach(x => { cell(r, 0, x[0], 'bB'); cell(r, 1, x[1], 'big', x[2]); r++; });
-    cell(r, 0, 'TOTAL PRODUCTION OF THE DAY', 'bB'); cell(r, 1, r2(tBB1 + tBB2 + tBWv + tCH), 'big', 'SUM(B' + s0 + ':B' + (r - 1) + ')');
+    sumRows.forEach(x => { cell(r, 0, x[0], 'sL'); cell(r, 1, x[1], 'sV', x[2]); r++; });
+    cell(r, 0, 'TOTAL PRODUCTION OF THE DAY', 'sLL'); cell(r, 1, r2(tBB1 + tBB2 + tBWv + tCH), 'sVV', 'SUM(B' + s0 + ':B' + (r - 1) + ')');
     return { rows, merges, totals: { bb1: tBB1, bb2: tBB2, barbed: tBWv, chain: tCH, day: r2(tBB1 + tBB2 + tBWv + tCH) } };
   }
 
@@ -1289,17 +1314,21 @@ const PM = (() => {
   }
   const X = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   // style ids in styles.xml below
-  const SID = { b: 1, bB: 2, yelB: 3, yel: 4, bluB: 5, blu: 6, date: 7, off: 8, bR: 9, big: 10, w: 11 };
+  // colours as the office Production Excel: yellow / blue headers, grey "off", purple totals, orange barbed, green chainlink + summary
+  const SID = { b: 1, bB: 2, yelB: 3, yel: 4, bluB: 5, blu: 6, date: 7, off: 8, bR: 9, big: 10, w: 11, tV: 12, tR: 13, org: 14, grn: 15, sL: 16, sV: 17, sLL: 18, sVV: 19, offH: 20, bRw: 21, wb: 22 };
   const STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
     '<numFmts count="1"><numFmt numFmtId="164" formatCode="dd\\-mm\\-yyyy"/></numFmts>' +
-    '<fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="12"/><name val="Calibri"/></font></fonts>' +
-    '<fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
+    '<fonts count="10"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="12"/><name val="Calibri"/></font>' +
+    '<font><b/><sz val="11"/><color rgb="FF7030A0"/><name val="Calibri"/></font><font><b/><sz val="12"/><color rgb="FF7030A0"/><name val="Calibri"/></font><font><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>' +
+    '<font><b/><sz val="11"/><color rgb="FFFF0000"/><name val="Calibri"/></font><font><b/><i/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FF7030A0"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFC00000"/><name val="Arial"/></font></fonts>' +
+    '<fills count="9"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
     '<fill><patternFill patternType="solid"><fgColor rgb="FFFFFF00"/><bgColor indexed="64"/></patternFill></fill>' +
     '<fill><patternFill patternType="solid"><fgColor rgb="FFB8CCE4"/><bgColor indexed="64"/></patternFill></fill>' +
     '<fill><patternFill patternType="solid"><fgColor rgb="FF808080"/><bgColor indexed="64"/></patternFill></fill>' +
-    '<fill><patternFill patternType="solid"><fgColor rgb="FFFFFFFF"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFFFFFFF"/><bgColor indexed="64"/></patternFill></fill>' +
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFF8CBAD"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFC5E0B4"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE2F0D9"/><bgColor indexed="64"/></patternFill></fill></fills>' +
     '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border></borders>' +
-    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="12">' +
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="23">' +
     '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
     '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>' +
     '<xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>' +
@@ -1308,10 +1337,21 @@ const PM = (() => {
     '<xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>' +
     '<xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>' +
     '<xf numFmtId="164" fontId="2" fillId="2" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>' +
-    '<xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>' +
-    '<xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right"/></xf>' +
+    '<xf numFmtId="0" fontId="5" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+    '<xf numFmtId="0" fontId="3" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>' +
     '<xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>' +
     '<xf numFmtId="0" fontId="0" fillId="5" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>' +
+    '<xf numFmtId="0" fontId="4" fillId="0" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+    '<xf numFmtId="0" fontId="6" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>' +
+    '<xf numFmtId="0" fontId="2" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>' +
+    '<xf numFmtId="0" fontId="2" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" wrapText="1"/></xf>' +
+    '<xf numFmtId="0" fontId="7" fillId="8" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>' +
+    '<xf numFmtId="0" fontId="2" fillId="8" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>' +
+    '<xf numFmtId="0" fontId="8" fillId="8" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>' +
+    '<xf numFmtId="0" fontId="9" fillId="8" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>' +
+    '<xf numFmtId="0" fontId="1" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>' +
+    '<xf numFmtId="0" fontId="3" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>' +
+    '<xf numFmtId="0" fontId="0" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>' +
     '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
   function serial(ddmmyyyy) { const m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(ddmmyyyy || ''); return m ? Math.round((Date.UTC(+m[3], +m[2] - 1, +m[1]) - Date.UTC(1899, 11, 30)) / 864e5) : null; }
   function xlsx(model) {
@@ -1346,7 +1386,7 @@ const PM = (() => {
     return zip(files);
   }
 
-  return { parse, excelName, bb2Name, perRoll, sqftExpr, excelModel, xlsx, dateIn };
+  return { parse, excelName, bb2Name, wcName, perRoll, sqftExpr, excelModel, xlsx, dateIn };
 })();
 
 const SEC_LABEL = { bb1: 'BB1', coil: 'BB2 coiling', ch1: 'Chainlink M1', ch2: 'Chainlink M2', barbed: 'Barbed wire' };
@@ -1356,7 +1396,7 @@ function prodCfg() {
     bb2Teams: c.bb2Teams || { day: { 'M-2': 'TEAM A', 'M-3': 'TEAM B' }, night: { 'M-2': 'TEAM C', 'M-3': 'TEAM 4' } } };
 }
 G.typed = [];
-const wantsWire = r => r.k === 'bb1' || !!r.sec;
+const wantsWire = r => r.k === 'bb1' || r.k === 'bb2m' || r.k === 'coil' || !!r.sec;
 function evalKg(t) {   // "5.2+210.71-10.15" → 205.76
   const s = String(t == null ? '' : t).replace(/,/g, '').replace(/\s+/g, '');
   if (!s) return null;
@@ -1396,12 +1436,21 @@ function onPmRead() {
   const old = new Map(((G.prod && G.prod.base) || []).map(r => [r.key, r]));
   const oldW = new Map(((G.prod && G.prod.wl) || []).map(r => [r.key, r]));
   const seen = new Map();
-  const base = p.items.filter(i => i.kind === 'bb1' || i.kind === 'coil').map(i => {
-    let key = i.kind + '|' + i.shift + '|' + (i.team || '') + '|' + norm(i.src); const n = (seen.get(key) || 0) + 1; seen.set(key, n); key += '|' + n;
-    const r = { k: i.kind, key, src: i.src, raw: i.raw, shift: i.shift, team: i.team, loc: i.loc, qty: i.count, qty0: i.count, perKg: i.perKg,
-      kgLine: i.kind === 'bb1' && i.perKg ? r3(i.count * i.perKg) : 0, unit: 'nos' };
+  const base = p.items.filter(i => i.kind === 'bb1' || i.kind === 'bb2m' || i.kind === 'coil').map(i => {
+    const src = i.kind === 'bb2m' ? i.wc : i.src;
+    let key = i.kind + '|' + i.shift + '|' + (i.team || i.machine || '') + '|' + norm(src); const n = (seen.get(key) || 0) + 1; seen.set(key, n); key += '|' + n;
+    const r = { k: i.kind, key, src, raw: i.raw, shift: i.shift, team: i.team, machine: i.machine, mm: i.mm, ft: i.ft, lite: i.lite, loc: i.loc, qty: i.count, qty0: i.count, perKg: i.perKg,
+      kgLine: (i.kind === 'bb1' || i.kind === 'bb2m') && i.perKg ? r3(i.count * i.perKg) : 0, unit: 'nos' };
     Object.assign(r, resolveName(r.src));
-    if (r.k === 'bb1') Object.assign(r, resolveWire(r));
+    if (r.k === 'bb2m' && r.how !== 'learned' && r.how !== 'exact') {   // first time: offer the WC rolls of that size
+      const c = wcCands(i.mm, i.ft, i.lite);
+      if (c.length) { r.prod = c[0]; r.how = 'suggested'; r.sugg = c.map(x => ({ p: x })); }
+    }
+    if (r.k === 'coil') {   // a coiled roll is never a WC item
+      r.sugg = (r.sugg || []).filter(x => !/^wc\b/i.test(x.p));
+      if (/^wc\b/i.test(r.prod || '') && r.how === 'suggested') { r.prod = r.sugg.length ? r.sugg[0].p : ''; if (!r.prod) r.how = 'new'; }
+    }
+    Object.assign(r, resolveWire(r));
     const o = old.get(key);
     if (o) { ['prod', 'how', 'sugg', 'skip', 'loc'].forEach(f => { r[f] = o[f]; }); if (o.wireHow === 'manual') { r.wire = o.wire; r.wireHow = 'manual'; } }
     return r;
@@ -1469,14 +1518,14 @@ function renderTyped() {
 function qtyOf(r) { return r.k ? r.qty : (r.sec === 'barbed' || (r.prod && isKgProduct(r.prod)) ? r.kg : r.count); }
 function prodUsage(g) {
   const m = new Map();
-  const add = (wire, loc, kg, from) => { if (!(kg > 0)) return; const k = wire + '|' + loc; const o = m.get(k) || { prod: wire, loc, kg: 0, from: [] }; o.kg += kg; o.from.push(from); m.set(k, o); };
+  const add = (wire, loc, kg, from, unit) => { if (!(kg > 0)) return; const k = wire + '|' + loc; const o = m.get(k) || { prod: wire, loc, kg: 0, from: [], unit: unit || 'kg' }; o.kg += kg; o.from.push(from); m.set(k, o); };
   for (const r of g.rows) {
     if (r.skip) continue;
     const parts = wireParts(r.wire); if (!parts.length) continue;
-    if (r.k === 'bb1') { const kg = usageKg(r) / parts.length; parts.forEach(w => add(w, r.loc, kg, r.src)); }
+    if (r.k === 'bb1' || r.k === 'bb2m') { const kg = usageKg(r) / parts.length; parts.forEach(w => add(w, r.loc, kg, r.src)); }
+    else if (r.k === 'coil') parts.forEach(w => add(w, r.loc, (r.qty || 0) / parts.length, r.src, 'rolls'));
     else if (r.sec) parts.forEach((w, k) => add(w, r.loc, (r.wkg || [])[k], r.name));
   }
-  for (const w of g.wl) if (!w.skip && wireParts(w.wire).length) add(wireParts(w.wire)[0], w.loc, w.kg, 'BB2 ' + w.shift + ' (message)');
   return [...m.values()].map(o => Object.assign(o, { kg: Math.round(o.kg * 100) / 100 })).filter(o => o.kg > 0);
 }
 function existingRows(dir, date, type) {
@@ -1498,8 +1547,8 @@ function renderProd() {
   const date = $('prodDate').value;
   const ck = [];
   if (g.p && g.p.date && date && g.p.date !== date) ck.push('<div><span class="tag t-warn">!</span> The messages are dated ' + esc(g.p.date) + ' but the date above is ' + esc(date) + '.</div>');
-  const noW = g.base.filter(r => r.k === 'bb1' && !r.skip && !(r.perKg > 0));
-  if (noW.length) ck.push('<div><span class="tag t-warn">' + noW.length + '</span> BB1 line(s) without a weight (Wt): ' + esc(noW.map(r => r.src).join(', ')) + '. They go into stock, but no wire usage is worked out for them.</div>');
+  const noW = g.base.filter(r => (r.k === 'bb1' || r.k === 'bb2m') && !r.skip && !(r.perKg > 0));
+  if (noW.length) ck.push('<div><span class="tag t-warn">' + noW.length + '</span> line(s) without a weight per roll: ' + esc(noW.map(r => r.src).join(', ')) + '. They go into stock, but no wire usage is worked out for them.</div>');
   const ex = existingRows('IN', date, 'Production');
   if (ex.length) ck.push('<div><span class="tag t-warn">!</span> STOCK IN already has ' + ex.length + ' Production rows dated ' + esc(date) + ' (rows ' + ex.slice(0, 3).map(r => r[0]).join(', ') + (ex.length > 3 ? '…' : '') + '). Save only the part that is not in yet.</div>');
   const exU = existingRows('OUT', date, 'Usage');
@@ -1507,8 +1556,8 @@ function renderProd() {
   const live = g.rows.filter(r => !r.skip);
   const open = live.filter(r => !r.prod || r.how === 'suggested' || r.how === 'new').length;
   if (open) ck.push('<div><span class="tag t-warn">' + open + '</span> name(s) need your confirmation before saving.</div>');
-  const wOpen = live.filter(r => wantsWire(r) && wireOpen(r)).length + g.wl.filter(w => !w.skip && wireOpen(w)).length;
-  if (wOpen) ck.push('<div><span class="tag t-warn">' + wOpen + '</span> wire(s) to pick. Picked once, they are remembered for that name.</div>');
+  const wOpen = live.filter(r => wantsWire(r) && wireOpen(r)).length;
+  if (wOpen) ck.push('<div><span class="tag t-warn">' + wOpen + '</span> wire / WC roll(s) to pick. Picked once, they are remembered for that name.</div>');
   const tBad = G.typed.filter(t => t.name && !(t.count > 0 && t.kg > 0)).length;
   if (tBad) ck.push('<div><span class="tag t-warn">' + tBad + '</span> typed line(s) need rolls and total kg.</div>');
   const kBad = G.typed.filter(t => t.name && !t.skip && wireParts(t.wire).length && (t.wkg || []).some(v => v != null && (isNaN(v) || v < 0))).length;
@@ -1519,28 +1568,31 @@ function renderProd() {
 
   let h = '<thead><tr><th>From</th><th>Name</th><th>IMS product</th><th></th><th class="n">Qty</th><th>Godown</th><th class="n">Stock now</th><th>Wire used</th><th></th><th class="n">Wire kg</th><th></th></tr></thead><tbody>';
   g.rows.forEach((r, i) => {
-    const from = r.k === 'bb1' ? 'BB1 · ' + r.shift + ' · Team ' + r.team : r.k === 'coil' ? 'BB2 coiling · ' + r.shift : SEC_LABEL[r.sec] + ' · ' + r.shift;
+    const from = r.k === 'bb1' ? 'BB1 · ' + r.shift + ' · Team ' + r.team : r.k === 'bb2m' ? 'BB2 ' + (r.machine || '') + ' · ' + r.shift + ' · WC' : r.k === 'coil' ? 'BB2 coiling · ' + r.shift : SEC_LABEL[r.sec] + ' · ' + r.shift;
     const q = qtyOf(r), kgItem = !r.k && (r.sec === 'barbed' || (r.prod && isKgProduct(r.prod)));
     h += '<tr class="' + (r.skip ? 'skip' : '') + '"><td class="small muted">' + esc(from) + '</td><td>' + esc(r.src) + '</td><td>' + prodCell(r, i, 'prod') + '</td><td>' + howTag(r) + '</td>' +
       '<td class="n">' + (r.k ? '<input class="q" data-g="prod" data-i="' + i + '" data-f="qty" value="' + (r.qty == null ? '' : r.qty) + '" inputmode="decimal">' : fmtN(q) + (kgItem ? ' <span class="tag t-info">kg</span>' : '')) + '</td>' +
       '<td>' + (r.k ? '<select data-g="prod" data-i="' + i + '" data-f="loc">' + LOCS.map(l => '<option' + (l === r.loc ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' : r.loc) + '</td>' +
       '<td class="n">' + (r.prod ? fmtN(stockAt(r.prod, r.loc)) : '') + '</td>' +
-      (r.k === 'bb1' ? '<td>' + wireCell(r, i, 'prod') + '</td><td>' + wireTag(r) + '</td><td class="n small">' + (wireParts(r.wire).length ? fmtN(Math.round(usageKg(r) * 100) / 100) : '—') + '</td>'
-        : r.k === 'coil' ? '<td class="small muted" colspan="3">from BB2 "Wire used" below</td>'
+      (r.k === 'bb1' || r.k === 'bb2m' ? '<td>' + wireCell(r, i, 'prod') + '</td><td>' + wireTag(r) + '</td><td class="n small">' + (wireParts(r.wire).length ? fmtN(Math.round(usageKg(r) * 100) / 100) + (r.k === 'bb2m' && r.perKg ? '<div class="muted">' + fmtN(r.qty) + ' × ' + fmtN(r.perKg) + '</div>' : '') : '—') + '</td>'
+        : r.k === 'coil' ? '<td>' + wireCell(r, i, 'prod') + '</td><td>' + wireTag(r) + '</td><td class="n small">' + (wireParts(r.wire).length ? fmtN(r.qty) + ' rolls' : '—') + '</td>'
         : '<td class="small">' + esc(r.wire === '-' ? 'No wire' : r.wire || '—') + '</td><td></td><td class="n small">' + ((r.wkg || []).some(v => v > 0) ? fmtN(r3((r.wkg || []).reduce((s, v) => s + (v > 0 ? v : 0), 0))) : (wireParts(r.wire).length ? '<span class="muted">none given</span>' : '—')) + '</td>') +
       '<td><button class="x" title="Skip / include" data-g="prod" data-i="' + i + '" data-act="skip">' + (r.skip ? '↺' : '✕') + '</button></td></tr>';
   });
   $('prodTable').innerHTML = h + '</tbody>';
 
-  $('prodWires').innerHTML = g.wl.length ? '<p class="muted small">BB2 "Wire used" lines from the messages.</p><div class="tw"><table class="rt"><thead><tr><th>Shift</th><th>Message line</th><th>Wire</th><th></th><th class="n">Kg</th><th></th></tr></thead><tbody>' +
-    g.wl.map((w, i) => '<tr class="' + (w.skip ? 'skip' : '') + '"><td>' + w.shift + '</td><td class="small">' + esc(w.raw) + '</td><td>' + wireCell(w, i, 'pw') + '</td><td>' + wireTag(w) + '</td>' +
-      '<td class="n"><input class="q" data-g="pw" data-i="' + i + '" data-f="kg" value="' + (w.kg == null ? '' : w.kg) + '" inputmode="decimal"></td><td><button class="x" data-g="pw" data-i="' + i + '" data-act="skip">' + (w.skip ? '↺' : '✕') + '</button></td></tr>').join('') +
-    '</tbody></table></div>' : '<p class="muted small">No BB2 "Wire used" lines in the messages.</p>';
+  // BB2 wire = rolls × weight per roll of each machine line. The message's "Wire used" lines are only compared with it.
+  $('prodWires').innerHTML = ['day', 'night'].map(sh => {
+    const msg = g.wl.filter(w => w.shift === sh), mc = g.base.filter(r => r.k === 'bb2m' && r.shift === sh && !r.skip);
+    if (!msg.length) return '';
+    const a = r3(msg.reduce((t, w) => t + (w.kg || 0), 0)), b = r3(mc.reduce((t, r) => t + usageKg(r), 0));
+    return '<div class="small"><span class="tag ' + (Math.abs(a - b) < 1 ? 't-ok">✓' : 't-warn">!') + '</span> BB2 ' + sh + ': message "Wire used" ' + fmtN(a) + ' kg · rolls × kg ' + fmtN(b) + ' kg' + (Math.abs(a - b) < 1 ? '' : ' — different; the stock uses rolls × kg') + '</div>';
+  }).join('');
 
   const us = prodUsage(g);
-  $('prodUsage').innerHTML = us.length ? '<div class="tw"><table class="rt"><thead><tr><th>Wire</th><th>Godown</th><th class="n">Usage kg</th><th class="n">Stock now</th><th class="n">After</th><th>From</th></tr></thead><tbody>' +
-    us.map(o => { const st = stockAt(o.prod, o.loc), af = r3(st - o.kg); return '<tr><td>' + esc(o.prod) + '</td><td>' + o.loc + '</td><td class="n"><b>' + fmtN(o.kg) + '</b></td><td class="n">' + fmtN(st) + '</td><td class="n"' + (af < 0 ? ' style="color:var(--bad)"' : '') + '>' + fmtN(af) + '</td><td class="small muted">' + esc([...new Set(o.from)].join(', ')) + '</td></tr>'; }).join('') +
-    '</tbody><tfoot><tr><td colspan="2"><b>Total</b></td><td class="n"><b>' + fmtN(r3(us.reduce((s, o) => s + o.kg, 0))) + '</b></td><td colspan="3"></td></tr></tfoot></table></div>' : '';
+  $('prodUsage').innerHTML = us.length ? '<div class="tw"><table class="rt"><thead><tr><th>Wire / WC rolls</th><th>Godown</th><th class="n">Usage</th><th class="n">Stock now</th><th class="n">After</th><th>From</th></tr></thead><tbody>' +
+    us.map(o => { const st = stockAt(o.prod, o.loc), af = r3(st - o.kg); return '<tr><td>' + esc(o.prod) + '</td><td>' + o.loc + '</td><td class="n"><b>' + fmtN(o.kg) + '</b>' + (o.unit === 'rolls' ? ' <span class="tag t-info">rolls</span>' : '') + '</td><td class="n">' + fmtN(st) + '</td><td class="n"' + (af < 0 ? ' style="color:var(--bad)"' : '') + '>' + fmtN(af) + '</td><td class="small muted">' + esc([...new Set(o.from)].join(', ')) + '</td></tr>'; }).join('') +
+    '</tbody><tfoot><tr><td colspan="2"><b>Total wire kg</b></td><td class="n"><b>' + fmtN(r3(us.filter(o => o.unit !== 'rolls').reduce((s, o) => s + o.kg, 0))) + '</b></td><td colspan="3"></td></tr></tfoot></table></div>' : '';
   const nIn = live.filter(r => qtyOf(r) > 0).length;
   $('prodSave').textContent = 'Save ' + nIn + ' rows to STOCK IN' + (us.length ? ' + ' + us.length + ' usage rows to STOCK OUT' : '');
   $('prodSave').disabled = !!open || !!wOpen || !!tBad || !!kBad || !nIn || !validDate(date);
@@ -2262,7 +2314,6 @@ $('qDate').value = todayStr(); $('xDate').value = todayStr();
 $('qType').innerHTML = typeOptions('Purchase');
 $('prodConfirmAll').onclick = () => {
   G.prod.rows.forEach(r => { if (r.how === 'suggested') r.how = 'manual'; if (wantsWire(r) && r.wireHow === 'suggested' && r.wire) { r.wireHow = 'manual'; if (r.sec) typedKg(r); } });
-  G.prod.wl.forEach(w => { if (w.wireHow === 'suggested' && w.wire) w.wireHow = 'manual'; });
   renderTyped(); renderProd();
 };
 $('pmRead').onclick = onPmRead;
