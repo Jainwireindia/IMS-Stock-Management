@@ -362,6 +362,57 @@ input,select,textarea{font-weight:500}
 
 :root[data-theme="light"]{color-scheme:only light}
 :root[data-theme="dark"]{color-scheme:only dark}
+/* ===== Look v3: white + Electric Violet (light) · deep violet (dark) ===== */
+:root{
+  --bg:#ffffff;--card:#ffffff;--ink:#17112f;--muted:#4f4775;--line:#d3c6fb;--line2:#e6defd;
+  --brand:#5b2be0;--brand-ink:#ffffff;--soft:#ece5ff;--bar:#6a3cf0;--bar2:#bba8f8;--tape:#5b2be0;
+  --side:#ffffff;--side-ink:#24184f;--side-muted:#3d3170;--side-hi:#f1ecff;--side-mesh:transparent;
+  --page-mesh:rgba(91,43,224,.05);--page-glow:rgba(255,255,255,0);
+  --shadow:0 1px 0 rgba(60,20,170,.04),0 6px 18px -8px rgba(60,20,170,.18);
+  --v-side-bg:#ffffff;--v-side-border:1.5px solid #d3c6fb;--v-head:#4a1fd6;--v-sub:#2e2360;--v-sh:#5b2be0;
+  --v-on:linear-gradient(100deg,#4a1fd6,#7a3cf0);--v-on-shadow:0 4px 12px -4px rgba(91,43,224,.55);
+  --v-foot:#3d3170;--v-link:#5b2be0;--v-logo:#6a35ea;--v-logo-line:#5ee7ff;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d0821;--card:#171033;--ink:#f2eeff;--muted:#aaa0d0;--line:#3a2c7a;--line2:#2a1f5c;
+    --brand:#7d5cff;--brand-ink:#ffffff;--soft:#2a1b66;--bar:#7d5cff;--bar2:#3d2a8f;--tape:#22d3ee;
+    --side:#120a38;--side-ink:#ece6ff;--side-muted:#d6ccff;--side-hi:rgba(125,92,255,.22);--side-mesh:transparent;
+    --page-mesh:rgba(125,92,255,.07);--page-glow:rgba(125,92,255,.14);
+    --shadow:0 0 0 1px rgba(255,255,255,.02),0 10px 24px -10px rgba(0,0,0,.7);
+    --v-side-bg:linear-gradient(165deg,#0c0628 0%,#1d0f5c 60%,#3a1a9e 100%);--v-side-border:0;--v-head:#c4b2ff;--v-sub:rgba(255,255,255,.93);--v-sh:#9fe6ff;
+    --v-on:linear-gradient(100deg,#5b2be0,#8a4dff);--v-on-shadow:0 4px 14px -4px rgba(138,77,255,.6);
+    --v-foot:rgba(255,255,255,.85);--v-link:#ffffff;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d0821;--card:#171033;--ink:#f2eeff;--muted:#aaa0d0;--line:#3a2c7a;--line2:#2a1f5c;
+  --brand:#7d5cff;--brand-ink:#ffffff;--soft:#2a1b66;--bar:#7d5cff;--bar2:#3d2a8f;--tape:#22d3ee;
+  --side:#120a38;--side-ink:#ece6ff;--side-muted:#d6ccff;--side-hi:rgba(125,92,255,.22);--side-mesh:transparent;
+  --page-mesh:rgba(125,92,255,.07);--page-glow:rgba(125,92,255,.14);
+  --shadow:0 0 0 1px rgba(255,255,255,.02),0 10px 24px -10px rgba(0,0,0,.7);
+  --v-side-bg:linear-gradient(165deg,#0c0628 0%,#1d0f5c 60%,#3a1a9e 100%);--v-side-border:0;--v-head:#c4b2ff;--v-sub:rgba(255,255,255,.93);--v-sh:#9fe6ff;
+  --v-on:linear-gradient(100deg,#5b2be0,#8a4dff);--v-on-shadow:0 4px 14px -4px rgba(138,77,255,.6);
+  --v-foot:rgba(255,255,255,.85);--v-link:#ffffff;
+}
+#side{background:var(--v-side-bg) !important;border-right:var(--v-side-border);color:var(--side-ink)}
+.snav a{font-weight:600;color:var(--side-ink)}
+.snav a:hover{background:var(--side-hi)}
+.snav a.on,.snav .sub a.on{background:var(--v-on);color:#fff;font-weight:700;box-shadow:var(--v-on-shadow)}
+.snav a.on svg{color:#fff}
+.snav .sub{border-left-color:var(--line)}
+.snav .sub a{color:var(--v-sub);font-weight:500}
+.snav .sub .sh{color:var(--v-sh);opacity:1;font-weight:800}
+.side-foot{color:var(--v-foot);border-top-color:var(--line)}
+.side-foot a{color:var(--v-link) !important}
+.brand b{color:var(--v-head)}
+.brand small{color:var(--v-foot)}
+.top h1,h2,.card h3,th{color:var(--v-head)}
+.card,details.sec{border-width:1.5px}
+.seg button{color:var(--ink)}
+svg rect[fill="#0f6a73"]{fill:var(--v-logo)}
+svg g[stroke="#e3a613"]{stroke:var(--v-logo-line)}
+#gate{background:radial-gradient(900px 600px at 80% 110%,rgba(226,75,216,.55),transparent 60%),radial-gradient(700px 500px at 10% -10%,rgba(34,197,232,.35),transparent 60%),linear-gradient(135deg,#3a10c4 0%,#5a24e0 50%,#7b3cf0 100%) !important}
 </style>
 </head>
 <body>
@@ -658,7 +709,7 @@ input,select,textarea{font-weight:500}
 
 <script>
 'use strict';
-const VERSION = 'v2.5.3';
+const VERSION = 'v2.6.0';
 const SHEET_SCRIPT = 'v2.4.1';
 const ORIG_URL = 'https://docs.google.com/spreadsheets/d/1chKSz8QzTCTq6rfvbCcpJd0CsdkzyLIh2w09PBX3nS4/edit';   // the original IMS sheet (MIS)
 const DASH_URL = '../';   // the IMS Stock Dashboard (same site, one folder up)

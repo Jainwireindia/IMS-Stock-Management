@@ -223,6 +223,36 @@ textarea.copybox{width:100%;min-height:200px;border:1px solid var(--line);border
 
 :root[data-theme="light"]{color-scheme:only light}
 :root[data-theme="dark"]{color-scheme:only dark}
+/* ===== Look v3: white + Electric Violet (light) · deep violet (dark) ===== */
+:root{
+  --teal:#5b2be0; --teal-deep:#4a1fd6; --teal-soft:#ece5ff; --on-teal:#ffffff;
+  --bg:#ffffff; --mesh:rgba(91,43,224,.05); --glow:rgba(255,255,255,0);
+  --card:#ffffff; --card-2:#f7f4ff; --ink:#17112f; --muted:#4f4775; --faint:#6e6696; --line:#d3c6fb;
+  --side:#ffffff; --side-mesh:transparent; --side-ink:#24184f; --side-muted:#3d3170; --side-hover:#f1ecff; --side-active:linear-gradient(100deg,#4a1fd6,#7a3cf0);
+  --v-side-border:1.5px solid #d3c6fb; --v-head:#4a1fd6;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --teal:#7d5cff; --teal-deep:#6a45f5; --teal-soft:#2a1b66; --on-teal:#ffffff;
+    --bg:#0d0821; --mesh:rgba(125,92,255,.07); --glow:rgba(125,92,255,.14);
+    --card:#171033; --card-2:#1e1640; --ink:#f2eeff; --muted:#aaa0d0; --faint:#8a80b5; --line:#3a2c7a;
+    --side:linear-gradient(165deg,#0c0628 0%,#1d0f5c 60%,#3a1a9e 100%); --side-ink:#ece6ff; --side-muted:#d6ccff; --side-hover:rgba(125,92,255,.22); --side-active:linear-gradient(100deg,#5b2be0,#8a4dff);
+    --v-side-border:0; --v-head:#c4b2ff;
+  }
+}
+:root[data-theme="dark"]{
+  --teal:#7d5cff; --teal-deep:#6a45f5; --teal-soft:#2a1b66; --on-teal:#ffffff;
+  --bg:#0d0821; --mesh:rgba(125,92,255,.07); --glow:rgba(125,92,255,.14);
+  --card:#171033; --card-2:#1e1640; --ink:#f2eeff; --muted:#aaa0d0; --faint:#8a80b5; --line:#3a2c7a;
+  --side:linear-gradient(165deg,#0c0628 0%,#1d0f5c 60%,#3a1a9e 100%); --side-ink:#ece6ff; --side-muted:#d6ccff; --side-hover:rgba(125,92,255,.22); --side-active:linear-gradient(100deg,#5b2be0,#8a4dff);
+  --v-side-border:0; --v-head:#c4b2ff;
+}
+.side{border-right:var(--v-side-border)}
+.nav button.on{color:#fff;font-weight:700}
+.head h1,h1,h2,h3,th{color:var(--v-head)}
+.card{border-width:1.5px}
+.logo{background-color:#6a35ea;background-image:linear-gradient(rgba(94,231,255,.95) 2px,transparent 2px),linear-gradient(90deg,rgba(94,231,255,.95) 2px,transparent 2px)}
+.side{background:var(--side) !important}
 </style>
 
 <div class="app" id="app">
@@ -243,7 +273,7 @@ textarea.copybox{width:100%;min-height:200px;border:1px solid var(--line);border
 
 <script>
 "use strict";
-const VERSION = "2.1.1";
+const VERSION = "2.3.0";
 /* =====================================================================
    1. XLSX READER (no library: ZIP + XML read in the browser)
    ===================================================================== */
@@ -807,6 +837,61 @@ function lastCheckLine(){
   if(!L) return "";
   return `<span class="lastcheck">Last check on this computer: <b>${esc(L.when)}</b> — ${L.real ? `<b>${L.real}</b> to fix` : "sheets matched"}${L.newer ? `, ${L.newer} entries only in one sheet` : ""}${L.from ? ` (from ${esc(L.from)})` : ""}.</span>`;
 }
+/* ---------- quick check: paste the original's CURRENT STOCK, compare with the tool sheet's live CURRENT STOCK ---------- */
+const OG_STOCK_URL = "https://docs.google.com/spreadsheets/d/1chKSz8QzTCTq6rfvbCcpJd0CsdkzyLIh2w09PBX3nS4/edit#gid=15996248";
+const TOOL_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbwpYrxJhyc5gOd1ZABq3x0vYQdpmr2aixqcKCV8Sjv9Jo3IAdGboRMpHbW9_sSlA1aw/exec";
+const QC = { busy:false, msg:"", res:null, n:0 };
+const qn = s => normName(String(s ?? "").replace(/[×✕]/g, "x"));
+const qnum = v => { const t = String(v ?? "").replace(/,/g, "").trim(); if(t === "") return 0; const n = parseFloat(t.replace(/^[^\d.-]+/, "")); return isNaN(n) ? 0 : n; };
+function parseStockPaste(text){   // tab-separated rows as copied from Google Sheets
+  const lines = text.split(/\r?\n/).map(l => l.split("\t"));
+  const hi = lines.findIndex(r => r.some(c => /^\s*product\s*$/i.test(c)) && r.some(c => /wh\s*stock/i.test(c)));
+  if(hi < 0) throw new Error("Could not find the heading row (Product, WH Stock, BB2 Stock, BB1 Stock). Copy the whole CURRENT STOCK tab, including the headings.");
+  const h = lines[hi].map(c => low(c).trim()), col = n => h.findIndex(c => c === n);
+  const ci = { p: col("product"), WH: col("wh stock"), BB2: col("bb2 stock"), BB1: col("bb1 stock") };
+  if([ci.WH, ci.BB2, ci.BB1].some(x => x < 0)) throw new Error("WH Stock, BB2 Stock and BB1 Stock columns are needed.");
+  const m = new Map();
+  for(const r of lines.slice(hi + 1)){ const p = String(r[ci.p] ?? "").trim(); if(!p) continue; m.set(qn(p), { p, WH: qnum(r[ci.WH]), BB2: qnum(r[ci.BB2]), BB1: qnum(r[ci.BB1]) }); }
+  if(!m.size) throw new Error("No products found under the headings.");
+  return m;
+}
+async function quickCheck(text){
+  QC.busy = true; QC.msg = ""; QC.res = null; render();
+  try{
+    const og = parseStockPaste(text);
+    let url = TOOL_URL_DEFAULT; try{ url = localStorage.getItem("ims.url") || TOOL_URL_DEFAULT; }catch(e){}
+    const res = await fetch(url, { method:"POST", body: JSON.stringify({ token: SESS.token, action:"stock" }) });
+    const j = await res.json();
+    if(!j.ok || !j.products) throw new Error(j.error || "The tool sheet did not send its stock.");
+    const tool = new Map(j.products.map(p => [qn(p.p), p]));
+    const rows = [];
+    for(const [k, o] of og){
+      const c = tool.get(k);
+      if(!c){ rows.push({ p:o.p, g:"—", o:"in original", c:"missing", why:"Only in the original" }); continue; }
+      for(const g of ["WH","BB2","BB1"]){ const a = Math.round(o[g]*1000)/1000, b = Math.round((c[g]||0)*1000)/1000; if(Math.abs(a - b) > 0.001) rows.push({ p:o.p, g, o:a, c:b, d:Math.round((b - a)*1000)/1000 }); }
+    }
+    for(const [k, c] of tool) if(!og.has(k)) rows.push({ p:c.p, g:"—", o:"missing", c:"in tool sheet", why:"Only in the tool sheet" });
+    QC.res = { rows, n: og.size, at: new Date() };
+  }catch(e){ QC.msg = e.message === "Failed to fetch" ? "Could not reach the tool sheet. Check the internet and try again." : e.message; }
+  QC.busy = false; render();
+}
+function viewQuick(){
+  const r = QC.res, two = n => String(n).padStart(2, "0");
+  const when = r ? two(r.at.getDate()) + "-" + two(r.at.getMonth()+1) + "-" + r.at.getFullYear() + " " + two(r.at.getHours()) + ":" + two(r.at.getMinutes()) : "";
+  const fmt = v => typeof v === "number" ? v.toLocaleString("en-IN", { maximumFractionDigits:3 }) : esc(v);
+  return `<div class="card pad" style="margin-bottom:12px"><h3>Quick check: Current Stock only</h3>
+    <p class="sub" style="margin:6px 0 10px">No downloads. <a class="btn" style="padding:4px 10px;font-size:12.5px" href="${OG_STOCK_URL}" target="_blank" rel="noopener">Open original CURRENT STOCK ↗</a>
+      → click the box at the very top-left of the sheet (select all) → <b>Ctrl+C</b> → click the box below → <b>Ctrl+V</b>. It is compared with this tool's sheet straight away.</p>
+    <textarea class="copybox" id="qcBox" style="min-height:70px" placeholder="Paste the original CURRENT STOCK here (Ctrl+V)" aria-label="Original CURRENT STOCK"></textarea>
+    ${QC.busy ? `<div class="busy" style="margin-top:10px"><span class="spin"></span>Comparing with the tool sheet…</div>` : ""}
+    ${QC.msg ? `<div class="err" style="color:var(--red);font-weight:700;margin-top:10px">${esc(QC.msg)}</div>` : ""}
+    ${r ? (r.rows.length ? `<div style="margin-top:12px"><span class="pill p-red">${r.rows.length} difference${r.rows.length > 1 ? "s" : ""}</span> <span class="note">${r.n} products compared · ${when}. Download both sheets and run the full check below to see which entries cause them.</span>
+        <div class="tbl-wrap" style="margin-top:10px;max-height:340px"><table><thead><tr><th>Product</th><th>Godown</th><th class="num">Original</th><th class="num">Tool sheet</th><th class="num">Difference</th></tr></thead><tbody>
+        ${r.rows.map(x => `<tr><td class="prod">${esc(x.p)}</td><td>${esc(x.g)}</td><td class="num">${fmt(x.o)}</td><td class="num">${fmt(x.c)}</td><td class="num">${x.why ? esc(x.why) : (x.d > 0 ? "+" : "") + fmt(x.d)}</td></tr>`).join("")}
+        </tbody></table></div></div>`
+      : `<div style="margin-top:12px"><span class="pill p-green">Match</span> <span class="note">All ${r.n} products have the same WH, BB2 and BB1 stock in both sheets (${when}). No need to download.</span></div>`) : ""}
+  </div>`;
+}
 function viewLoad(){
   const slot = (k, tag, hint) => {
     const f = S.files[k], st = S.status[k];
@@ -820,6 +905,8 @@ function viewLoad(){
   return `
   <div class="head"><div><h1>Compare the two IMS sheets</h1>
     <p class="sub">Download both Google Sheets as Excel (File → Download → Microsoft Excel .xlsx) and drop them below. You can drop both files at once; the tool works out which one is the Entry copy. Nothing is uploaded — the files are read only on this computer.</p></div></div>
+  ${viewQuick()}
+  <div class="card pad" style="margin-bottom:12px"><h3>Full check (download both sheets)</h3><p class="sub" style="margin:6px 0 0">Only needed when the quick check shows a difference, or to check every entry.</p></div>
   <div class="drops">
     ${slot("O","Original IMS sheet (MIS)","IMS Stock Register (WH, BB2, BB1)")}
     ${slot("C","Entry copy","IMS Stock Entry – the copy the entry tool writes to")}
@@ -1118,6 +1205,10 @@ function bindView(){
   const cr = $("#copyReport"); if(cr) cr.addEventListener("click", () => copyText(reportText(), $("#copyBox")));
   const ct = $("#copyTable"); if(ct) ct.addEventListener("click", () => copyText(tableText(), $("#copyBox")));
   if(S.view === "load"){
+    const qb = $("#qcBox"); if(qb){
+      qb.addEventListener("paste", e => { const t = (e.clipboardData || window.clipboardData).getData("text"); if(t){ e.preventDefault(); quickCheck(t); } });
+      qb.addEventListener("change", () => { if(qb.value.trim()) quickCheck(qb.value); });
+    }
     el.querySelectorAll(".drop").forEach(d => {
       const k = d.dataset.slot;
       d.querySelector("input").addEventListener("change", e => takeFiles([...e.target.files], k));
