@@ -658,8 +658,8 @@ input,select,textarea{font-weight:500}
 
 <script>
 'use strict';
-const VERSION = 'v2.5.2';
-const SHEET_SCRIPT = 'v2.4.0';
+const VERSION = 'v2.5.3';
+const SHEET_SCRIPT = 'v2.4.1';
 const ORIG_URL = 'https://docs.google.com/spreadsheets/d/1chKSz8QzTCTq6rfvbCcpJd0CsdkzyLIh2w09PBX3nS4/edit';   // the original IMS sheet (MIS)
 const DASH_URL = '../';   // the IMS Stock Dashboard (same site, one folder up)
 const LOCS = ['WH', 'BB2', 'BB1'];
@@ -761,6 +761,7 @@ async function api(action, extra) {
     http = res.status;
     let j;
     try { j = await res.json(); } catch (e) { out = 'badreply'; msg = 'HTTP ' + res.status + ' but the answer was not JSON (Apps Script error page or timeout)'; throw e; }
+    if (j && j.version) try { checkScript(j.version); } catch (e) {}
     if (j && j.ok === false) { out = 'refused'; msg = String(j.error || '').slice(0, 200); if (j.auth) authLost(j.error); }
     else if (bs && j && j.results) { const bad = j.results.filter(r => !r.ok); if (bad.length) { out = 'partial'; msg = bad.map(r => String(r.cid).slice(-6) + ': ' + (r.dup ? 'duplicate' : r.error)).join(' | ').slice(0, 300); } }
     return j;
@@ -1014,18 +1015,31 @@ function readXlsx(file) {
 }
 
 /* ───────── Loading-list parser ───────── */
+// Rows: a title (has the date / "Loading"), party headings (a name with no quantity, often numbered),
+// item rows: name, Nos, then Weight per and Total. Godown columns (WH / BB2 / BB1 in the heading row) are skipped
+// for the numbers, and a mark in one of them (✓, x, a number) picks that godown for the row.
 function parseLoading(aoa, fileName) {
-  let date = '', title = '', cust = ''; const rows = [];
+  let date = '', title = '', cust = '', gcols = {}; const rows = [];
+  const GD = { wh: 'WH', bb1: 'BB1', bb2: 'BB2' };
+  const blank = v => v == null || String(v).trim() === '';
   for (const r0 of aoa) {
-    const cells = (r0 || []).map((v, i) => ({ v, i })).filter(c => c.v != null && String(c.v).trim() !== '');
+    const row = r0 || [];
+    const cells = row.map((v, i) => ({ v, i })).filter(c => !blank(c.v));
     if (!cells.length) continue;
-    const first = cells[0];
-    if (!title && cells.length === 1 && typeof first.v === 'string') { title = first.v.trim(); date = dateFromText(title); if (date || /for\s/i.test(title)) continue; }
-    if (cells.length === 1 && typeof first.v === 'string') { cust = first.v.trim(); continue; }
-    if (typeof first.v !== 'string') continue;
-    const row = r0, i = first.i;
-    const nosRaw = row[i + 1], per = num(row[i + 2]), total = num(row[i + 3]);
-    rows.push({ cust, src: String(first.v).trim(), nosRaw: nosRaw == null ? '' : String(nosRaw), nos: num(nosRaw), per, total: total != null ? r3(total) : (num(nosRaw) != null && per != null ? r3(num(nosRaw) * per) : leadNum(nosRaw)) });
+    const gl = cells.filter(c => typeof c.v === 'string' && GD[norm(c.v)]);
+    if (gl.length) { gcols = {}; gl.forEach(c => { gcols[c.i] = GD[norm(c.v)]; }); }
+    const txt = cells.filter(c => typeof c.v === 'string' && !GD[norm(c.v)] && !/^\s*\d+\s*[.)]?\s*$/.test(c.v));
+    if (!txt.length) continue;
+    const f = txt[0], name = String(f.v).trim();
+    if (!title && !rows.length && !cust && (dateFromText(name) || /loading|^for\s/i.test(name))) { title = name; date = dateFromText(name); continue; }
+    const cols = []; for (let j = f.i + 1; j < Math.max(row.length, f.i + 4) && cols.length < 3; j++) if (!gcols[j]) cols.push(j);
+    const nosRaw = row[cols[0]], perV = row[cols[1]], totV = row[cols[2]];
+    if (blank(nosRaw) && blank(perV) && blank(totV)) { cust = name; continue; }   // party heading
+    const per = num(perV), total = num(totV);
+    const marks = Object.keys(gcols).filter(j => !blank(row[j]) && !/^\s*[x✗✕×-]\s*$/i.test(String(row[j])));
+    rows.push({ cust, src: name, nosRaw: blank(nosRaw) ? '' : String(nosRaw), nos: num(nosRaw), per,
+      total: total != null ? r3(total) : (num(nosRaw) != null && per != null ? r3(num(nosRaw) * per) : leadNum(nosRaw)),
+      locHint: marks.length === 1 ? gcols[marks[0]] : '' });
   }
   if (!date) date = dateFromText(fileName);
   return { date, title, rows };
@@ -1724,7 +1738,7 @@ function splitLoadRow(rows, i) {
   rows.splice(i + 1, 0, Object.assign({}, r, { part: true, manual: false, skip: false, qty: qNew, loc, alias: null, adding: false, newErr: '' }));
   return i + 1;
 }
-function applyLoadDefaults(r) { r.basis = defaultBasis(r); r.qty = qtyFor(r); r.loc = defaultGodown(r); }
+function applyLoadDefaults(r) { r.basis = defaultBasis(r); r.qty = qtyFor(r); r.loc = r.locHint || defaultGodown(r); }
 
 async function onLoadFile(file) {
   $('loadMsg').innerHTML = ''; $('loadSaveMsg').innerHTML = '';
@@ -1861,6 +1875,20 @@ function renderXfer() {
 
 /* ───────── grid events (shared) ───────── */
 function gridRows(g) { return g === 'prod' ? G.prod.rows : g === 'load' ? G.load.rows : g === 'pt' ? G.typed : g === 'pw' ? G.prod.wl : G[g]; }
+// Tab from an item name goes straight to that row's Qty (and Shift+Tab back). The name is confirmed on leaving,
+// which redraws the table, so the Qty box is found again after the redraw.
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Tab' || e.ctrlKey || e.altKey) return;
+  const t = e.target, tr = t.closest && t.closest('table.rt tr'); if (!tr) return;
+  const g = t.dataset.g, i = t.dataset.i;
+  let want = null;
+  if (!e.shiftKey && t.classList.contains('pin') && t.dataset.f === 'prod' && tr.querySelector('input.q[data-f="qty"]')) want = 'qty';
+  else if (e.shiftKey && t.matches('input.q[data-f="qty"]') && tr.querySelector('input.pin[data-f="prod"]')) want = 'prod';
+  if (!want) return;
+  e.preventDefault();
+  t.blur();   // fires change → the row is redrawn
+  setTimeout(() => { const el = document.querySelector('[data-g="' + g + '"][data-i="' + i + '"][data-f="' + want + '"]'); if (el) { el.focus(); if (el.select) el.select(); } }, 0);
+});
 function rerender(g) { ({ prod: renderProd, load: renderLoad, quick: renderQuick, xfer: renderXfer, pt: () => { renderTyped(); renderProd(); }, pw: renderProd })[g](); }
 function refreshGrids() {
   // product list may have changed after a reload: re-resolve rows still needing a name
@@ -2535,6 +2563,7 @@ function renderCopy() {
     h += '<div class="card cpcard' + (all ? ' alldone' : '') + '" data-k="' + k + '"><h2>' + name +
       (nw.length ? (all ? ' <span class="tag t-ok">✓ all ' + nw.length + ' copied</span>' : ' <span class="tag t-warn">' + left.length + ' of ' + nw.length + ' not copied yet</span>') : ' <span class="tag">no new rows</span>') +
       (ch.length ? ' <span class="tag t-bad">' + ch.length + ' changed</span>' : '') +
+      (t0.more ? ' <span class="tag" title="The whole tab was pasted or sorted by hand today, so every row counts as changed. Only the last 1500 are listed.">+' + t0.more + ' more changed, not listed</span>' : '') +
       (nHid ? ' <span class="tag" title="Cleared from this page. Undo last clear brings them back.">' + nHid + ' cleared</span>' : '') +
       (nCopied ? ' <button class="b sm" style="margin-left:auto" data-cpclr="' + k + '" data-w="copied">Clear ' + nCopied + ' copied</button>' : '') + '</h2>';
     const openO = '<a class="b" href="' + esc(cpLink('orig', k)) + '" target="_blank" rel="noopener" title="Open ' + name + ' in the original IMS sheet">Open original ' + name + ' ↗</a>' +
@@ -2733,6 +2762,15 @@ try { if (localStorage.getItem('ims.url') === 'https://script.google.com/macros/
 const SESS_KEY = 'ims.session', URL_KEY = 'ims.url';
 function sessRead() { try { const s = JSON.parse(localStorage.getItem(SESS_KEY) || 'null'); return s && s.token ? s : null; } catch (e) { return null; } }
 function sessWrite(s) { try { if (s) localStorage.setItem(SESS_KEY, JSON.stringify(s)); else localStorage.removeItem(SESS_KEY); } catch (e) {} }
+// the sheet script answers with its version: if it is older than this page needs, say so on every page (doesn't block)
+const verNum = v => String(v || '').replace(/^v/, '').split('.').map(Number).reduce((a, n) => a * 1000 + (n || 0), 0);
+function checkScript(v) {
+  let el = $('oldScript');
+  const old = v && verNum(v) < verNum(SHEET_SCRIPT);
+  if (!old) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'oldScript'; el.className = 'msg warn'; el.style.cssText = 'margin:0 0 12px'; const m = document.querySelector('main'); m.insertBefore(el, m.firstChild); }
+  el.innerHTML = '<b>The sheet script is v' + esc(String(v).replace(/^v/, '')) + '; this page needs ' + SHEET_SCRIPT + '.</b> Paste the new Code.gs into the tool sheet and deploy a new version. Until then some parts may not work.';
+}
 function showWho() { $('whoName').textContent = S.user || '—'; if ($('sWho')) $('sWho').textContent = (S.user || '—') + ' (staff admin)'; }
 const ROLE_TXT = { user: 'User', mgmt: 'Management admin', staff: 'Staff admin' };
 let warmed = false;
@@ -2772,7 +2810,7 @@ async function login() {
       $('gKey').select(); return;
     }
     if (j.role !== 'staff') { gStep(0); $('gMsg').textContent = 'This is a ' + (ROLE_TXT[j.role] || j.role) + ' login: it opens the dashboard only. The entry tool needs a staff admin login.'; return; }
-    S.token = j.token; S.role = j.role; S.user = j.name;
+    S.token = j.token; S.role = j.role; S.user = j.name; checkScript(j.version);
     sessWrite({ token: j.token, role: j.role, name: j.name, user: u, at: Date.now() });
     store('lastUser', u);
     $('gKey').value = ''; $('gKey').type = 'password'; $('gEyeX').hidden = true;
