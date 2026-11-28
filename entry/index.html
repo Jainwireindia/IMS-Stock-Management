@@ -101,6 +101,9 @@ label{font-size:13px;color:var(--muted)}
 label input,label select{color:var(--ink)}
 button.b{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;font:inherit;font-weight:500;cursor:pointer}
 button.b:hover{border-color:var(--brand)}
+a.b{display:inline-block;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:9px;font-weight:600;text-decoration:none;cursor:pointer}a.b:hover{border-color:var(--brand)}
+a.b.sm{padding:3px 9px;font-size:12px;border-radius:7px}
+a.b.p{background:var(--brand);border-color:var(--brand);color:#fff}
 button.p{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);font-weight:600}
 button.p:hover{filter:brightness(1.08)}
 button.d{color:var(--bad);border-color:var(--bad)}
@@ -144,6 +147,14 @@ tr.skip td{opacity:.45}
 select.short{border-color:var(--bad);box-shadow:inset 0 -3px 0 var(--bad)}
 .tag.t-br{background:var(--info-bg);color:var(--info)}
 /* copy to original sheet */
+.sctab td.n{text-align:right;font-variant-numeric:tabular-nums}
+#scRows .tw{max-height:62vh;overflow:auto}#scRows th{position:sticky;top:0;background:var(--card);z-index:1}
+.sctab td{padding:5px 8px}
+.sctab .plus{color:var(--ok);font-weight:600}.sctab .minus{color:var(--bad);font-weight:600}
+.sctab tr.done td{opacity:.6}
+.sctab input.q{width:100px}
+.scgrp{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px}
+#t-count .card{margin-bottom:12px}
 .cpcard h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 4px}
 .cpcard .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 10px}
 .cpwrap{overflow:auto;max-height:460px;border:1px solid var(--line);border-radius:10px}
@@ -356,6 +367,7 @@ input,select,textarea{font-weight:500}
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-auto" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></g></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></g></symbol>
+  <symbol id="i-count" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5V3.5h6v1"/><path d="M8.5 11l2 2 4-4"/><path d="M8.5 16.5h7"/></g></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4.4L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.6 4.4L20 16"/><path d="M20 20.5V16h-4.5"/></g></symbol>
 </svg>
 <div id="gate" hidden>
@@ -392,6 +404,7 @@ input,select,textarea{font-weight:500}
       <a data-t="xfer">Godown transfer</a>
       <a id="toCheck" href="sheet-check.html" target="_blank" title="Compare the Original IMS sheet with the Entry copy (opens in a new tab)">Sheet check ↗</a>
     </div>
+    <a data-t="count"><svg width="20" height="20"><use href="#i-count"/></svg><span class="lbl">Stock count</span></a>
     <a data-t="copy"><svg width="20" height="20"><use href="#i-copy"/></svg><span class="lbl">Copy to original sheet</span></a>
     <a data-t="set"><svg width="20" height="20"><use href="#i-set"/></svg><span class="lbl">Settings</span></a>
     <a id="toDash" href="../" data-ext="1"><svg width="20" height="20"><use href="#i-chart"/></svg><span class="lbl">IMS Stock Dashboard</span></a>
@@ -513,6 +526,59 @@ input,select,textarea{font-weight:500}
 </section>
 
 <!-- SETTINGS -->
+<!-- STOCK COUNT -->
+<section class="tab" id="t-count">
+  <div class="card">
+    <div class="row" style="align-items:center;gap:10px;flex-wrap:wrap">
+      <span class="seg" id="scView"><button data-v="enter" class="on">Enter count</button><button data-v="diff">Differences &amp; corrections</button></span>
+      <span class="muted small" id="scMsg"></span>
+    </div>
+  </div>
+  <div id="scEnter">
+    <div class="card">
+      <div class="row" style="align-items:flex-end;gap:12px;flex-wrap:wrap">
+        <label>Godown<br><span class="seg" id="scLoc"><button data-l="WH">WH</button><button data-l="BB2">BB2</button><button data-l="BB1">BB1</button></span></label>
+        <label>Count date<br><input id="scDate" inputmode="numeric" placeholder="DD-MM-YYYY" style="width:130px"></label>
+        <label>Category<br><select id="scCat"></select></label>
+        <label>Search<br><input id="scQ" placeholder="Product name" style="width:200px"></label>
+        <label>Show<br><select id="scShow"><option value="all">All items</option><option value="stock">Items with stock here</option><option value="counted">Only counted</option><option value="left">Not counted yet</option></select></label>
+      </div>
+      <p class="muted small" style="margin:10px 0 0">Type what is physically in the godown. Leave an item empty if it was not counted; type 0 if there is none. The tool stock is taken when you type, and the count is kept on this device until you press <b>Save count</b>, so you can count over several visits.</p>
+    </div>
+    <div class="card"><div id="scRows"></div></div>
+    <div class="card" id="scFoot">
+      <div class="row" style="align-items:center;gap:10px;flex-wrap:wrap">
+        <span id="scSum" class="small"></span><span class="sp"></span>
+        <input id="scNote" placeholder="Note (optional), e.g. counted by Biju" style="width:240px">
+        <button class="b" id="scClear">Clear this count</button>
+        <button class="b p" id="scSave">Save count</button>
+      </div>
+    </div>
+  </div>
+  <div id="scDiff" hidden>
+    <div class="card">
+      <div class="row" style="align-items:flex-end;gap:12px;flex-wrap:wrap">
+        <label>Status<br><select id="scSt"><option value="Open">Open</option><option value="Corrected">Corrected</option><option value="Ignored">Ignored</option><option value="">All</option></select></label>
+        <label>Godown<br><select id="scDLoc"><option value="">All</option><option>WH</option><option>BB2</option><option>BB1</option></select></label>
+        <label>Search<br><input id="scDQ" placeholder="Product name" style="width:200px"></label>
+        <label style="display:flex;gap:6px;align-items:center;margin-bottom:8px"><input type="checkbox" id="scSame"> show items that matched</label>
+        <button class="b" id="scReload">Reload</button>
+      </div>
+    </div>
+    <div id="scList"></div>
+    <div class="card" id="scAct">
+      <div class="row" style="align-items:center;gap:10px;flex-wrap:wrap">
+        <span id="scSel" class="small"></span><span class="sp"></span>
+        <label>Correction date <input id="scCDate" inputmode="numeric" placeholder="DD-MM-YYYY" style="width:130px"></label>
+        <button class="b" id="scIgnore">Ignore selected</button>
+        <button class="b" id="scReopen">Reopen selected</button>
+        <button class="b p" id="scCorrect">Make correction</button>
+      </div>
+      <p class="muted small" style="margin:8px 0 0"><b>Make correction</b> saves one <b>Stock correction</b> row per item: into STOCK IN when the godown has more than the tool, into STOCK OUT when it has less. Then copy them to the original sheet from <b>Copy to original sheet</b>. <b>Ignore</b> keeps the count but makes no correction.</p>
+    </div>
+  </div>
+</section>
+
 <!-- COPY TO THE ORIGINAL SHEET -->
 <section class="tab" id="t-copy">
   <div class="card">
@@ -520,6 +586,9 @@ input,select,textarea{font-weight:500}
       <label>Day <input id="cpDay" inputmode="numeric" placeholder="DD-MM-YYYY" style="width:130px"></label>
       <button class="b" id="cpToday">Today</button>
       <button class="b" id="cpLoad">Show</button>
+      <a class="b p" id="cpOpenO" href="https://docs.google.com/spreadsheets/d/1chKSz8QzTCTq6rfvbCcpJd0CsdkzyLIh2w09PBX3nS4/edit" target="_blank" rel="noopener">Open original sheet ↗</a>
+      <button class="b" id="cpClrAll" title="Hide every copied row of this day (all three tabs)">Clear all copied</button>
+      <button class="b" id="cpUndo" hidden>Undo last clear</button>
       <span class="muted small" id="cpMsg"></span>
     </div>
     <p class="muted small" style="margin:10px 0 0">Everything written today in this tool's sheet: saved by the tool, or typed / pasted in the sheet itself. <b>New rows</b>: press Copy, open the same tab in the original IMS sheet, click column A of the first empty row and press Ctrl+V. Copied rows turn faded so you know they are done; you can still copy them again. <b>Changed rows</b> were already in the original sheet: change them there by hand (same row number, if both sheets are in step).</p>
@@ -579,8 +648,9 @@ input,select,textarea{font-weight:500}
 
 <script>
 'use strict';
-const VERSION = 'v2.4.0';
-const SHEET_SCRIPT = 'v2.3.2';
+const VERSION = 'v2.5.0';
+const SHEET_SCRIPT = 'v2.4.0';
+const ORIG_URL = 'https://docs.google.com/spreadsheets/d/1chKSz8QzTCTq6rfvbCcpJd0CsdkzyLIh2w09PBX3nS4/edit';   // the original IMS sheet (MIS)
 const DASH_URL = '../';   // the IMS Stock Dashboard (same site, one folder up)
 const LOCS = ['WH', 'BB2', 'BB1'];
 // Godowns (GODOWNS tab of the sheet): WH / BB2 / BB1 keep stock here; branches (Jain EKM, Calicut, Kannur, Office) are far away:
@@ -1858,7 +1928,7 @@ function obLoad() { try { OB.items = JSON.parse(localStorage.getItem('imsEntry.o
 function obStore() { try { localStorage.setItem('imsEntry.outbox', JSON.stringify(OB.items)); } catch (e) {} }
 function newCid() { return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
 function nowStr() { const d = new Date(); return todayStr() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
-const KIND_LABEL = { production: 'Production', loading: 'Loading list', quick: 'Quick entry', transfer: 'Godown transfer' };
+const KIND_LABEL = { production: 'Production', loading: 'Loading list', quick: 'Quick entry', transfer: 'Godown transfer', count: 'Stock count correction' };
 
 // Show a save in the tool right away (stock, negatives, learned names)
 function applyLocal(it) {
@@ -2142,7 +2212,7 @@ async function saveCatOrder(order) {
 
 /* ───────── HOME: saves & undo ───────── */
 let curTab = 'home';
-function renderViews() { if (curTab === 'home') renderHome(); }
+function renderViews() { if (curTab === 'home') renderHome(); if (curTab === 'count') { scInit(); if (SC.view === 'enter') scRenderRows(); else scRenderList(); } }
 function renderHome() {
   if (!S.ready) return;
   const latest = S.batches.find(b => b.status === 'SAVED');
@@ -2170,11 +2240,210 @@ const TITLES = {
   load: ['Loading list', 'Dispatched items into STOCK OUT'],
   quick: ['Quick entry', 'Purchases, returns, small sales, usage and corrections'],
   xfer: ['Godown transfer', 'One entry writes both sides of a transfer'],
+  count: ['Stock count', 'Physical count in a godown, compared with the tool stock; corrections later'],
   copy: ['Copy to original sheet', 'Today’s rows of STOCK IN, STOCK OUT and HELPER SHEET, ready to paste'],
   set: ['Settings', 'Login, connection, production messages, sync report']
 };
 const lastSub = { entries: 'prod' };
 function groupOf(t) { return Object.keys(GROUPS).find(g => GROUPS[g].includes(t)) || null; }
+
+/* ───────── STOCK COUNT ─────────
+   Draft per godown on this device: { date, note, items: { norm(prod): { prod, phys, sys } } }.
+   Saved counts live in the STOCK COUNT tab of this tool's sheet (never in the original). */
+const SC = { view: 'enter', loc: 'WH', list: null, sel: new Set(), busy: false, init: false };
+function scDrafts() { try { return JSON.parse(localStorage.getItem('imsEntry.countDraft') || '{}'); } catch (e) { return {}; } }
+function scPut(d) { try { localStorage.setItem('imsEntry.countDraft', JSON.stringify(d)); } catch (e) {} }
+function scDraft() { const all = scDrafts(); return all[SC.loc] || (all[SC.loc] = { date: todayStr(), note: '', items: {} }); }
+function scSaveDraft(d) { const all = scDrafts(); all[SC.loc] = d; scPut(all); }
+const sgn = n => (n > 0 ? '+' : '') + fmtN(n);
+function scInit() {
+  if (!S.ready) return;
+  if (!SC.init) {
+    SC.init = true;
+    try { SC.loc = localStorage.getItem('imsEntry.countLoc') || 'WH'; } catch (e) {}
+    $('scCDate').value = todayStr();
+  }
+  const cats = [...new Set(S.products.map(p => p.c).filter(Boolean))];
+  const order = (S.cats || []).filter(c => cats.includes(c)).concat(cats.filter(c => !(S.cats || []).includes(c)).sort());
+  const cur = $('scCat').value;
+  $('scCat').innerHTML = '<option value="">All categories</option>' + order.map(c => '<option' + (c === cur ? ' selected' : '') + '>' + esc(c) + '</option>').join('');
+  document.querySelectorAll('#scLoc button').forEach(b => b.classList.toggle('on', b.dataset.l === SC.loc));
+  const d = scDraft(); $('scDate').value = d.date || todayStr(); $('scNote').value = d.note || '';
+}
+function scRender() {
+  $('scEnter').hidden = SC.view !== 'enter'; $('scDiff').hidden = SC.view !== 'diff';
+  document.querySelectorAll('#scView button').forEach(b => b.classList.toggle('on', b.dataset.v === SC.view));
+  if (!S.ready) { $('scRows').innerHTML = '<p class="muted">Log in first.</p>'; return; }
+  if (SC.view === 'enter') scRenderRows(); else scRenderList();
+}
+function scRenderRows() {
+  if (!S.ready || !$('scRows')) return;
+  const d = scDraft(), cat = $('scCat').value, q = norm($('scQ').value), show = $('scShow').value;
+  let list = S.products.filter(p => (!cat || p.c === cat) && (!q || norm(p.p).includes(q)));
+  if (show === 'stock') list = list.filter(p => (p[SC.loc] || 0) !== 0 || d.items[norm(p.p)]);
+  if (show === 'counted') list = list.filter(p => d.items[norm(p.p)]);
+  if (show === 'left') list = list.filter(p => !d.items[norm(p.p)]);
+  const MAX = 400, more = list.length - MAX;
+  let h = '<div class="tw"><table class="sctab"><thead><tr><th>Product</th><th>Category</th><th class="n">Tool stock ' + SC.loc + '</th><th class="n">Physical</th><th class="n">Difference</th></tr></thead><tbody>';
+  h += list.slice(0, MAX).map(p => {
+    const it = d.items[norm(p.p)], sys = it ? it.sys : (p[SC.loc] || 0), df = it ? r3(it.phys - it.sys) : null;
+    return '<tr><td>' + esc(p.p) + '</td><td class="small muted">' + esc(p.c || '') + '</td><td class="n">' + fmtN(sys) + (it && r3(it.sys) !== r3(p[SC.loc] || 0) ? '<div class="muted small" title="Stock in the tool now">now ' + fmtN(p[SC.loc] || 0) + '</div>' : '') + '</td>' +
+      '<td class="n"><input class="q" data-sc="' + esc(p.p) + '" inputmode="decimal" value="' + (it ? it.phys : '') + '"></td>' +
+      '<td class="n" data-scd="' + esc(p.p) + '">' + scDiffCell(df) + '</td></tr>';
+  }).join('');
+  h += '</tbody></table></div>' + (more > 0 ? '<p class="muted small">' + more + ' more items: choose a category or search to see them.</p>' : '') + (list.length ? '' : '<p class="muted">No items.</p>');
+  $('scRows').innerHTML = h; scSum();
+}
+const scDiffCell = df => df == null ? '<span class="muted">—</span>' : df === 0 ? '<span class="tag t-ok">matches</span>' : '<span class="' + (df > 0 ? 'plus' : 'minus') + '">' + sgn(df) + '</span>';
+function scSum() {
+  const it = Object.values(scDraft().items), diff = it.filter(x => r3(x.phys - x.sys) !== 0).length;
+  $('scSum').innerHTML = '<b>' + SC.loc + '</b> · ' + it.length + ' item' + (it.length === 1 ? '' : 's') + ' counted' + (it.length ? ' · <span class="' + (diff ? 'tag t-warn' : 'tag t-ok') + '">' + diff + ' differ</span>' : '');
+  $('scSave').disabled = !it.length;
+}
+$('scRows').addEventListener('input', e => {
+  const el = e.target.closest('[data-sc]'); if (!el) return;
+  const prod = el.dataset.sc, k = norm(prod), d = scDraft(), t = el.value.replace(/,/g, '').trim();
+  if (t === '') delete d.items[k];
+  else {
+    const v = Number(t); if (isNaN(v) || v < 0) { el.classList.add('bad'); return; }
+    el.classList.remove('bad');
+    const old = d.items[k];
+    d.items[k] = { prod, phys: v, sys: old ? old.sys : stockAt(prod, SC.loc) };   // tool stock fixed when first typed
+  }
+  scSaveDraft(d);
+  const it = d.items[k], c = $('scRows').querySelector('[data-scd="' + CSS.escape(prod) + '"]');
+  if (c) c.innerHTML = scDiffCell(it ? r3(it.phys - it.sys) : null);
+  scSum();
+});
+$('scRows').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !e.target.matches('[data-sc]')) return;
+  e.preventDefault(); const all = [...$('scRows').querySelectorAll('[data-sc]')], i = all.indexOf(e.target);
+  if (all[i + 1]) { all[i + 1].focus(); all[i + 1].select(); }
+});
+$('scLoc').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  SC.loc = b.dataset.l; try { localStorage.setItem('imsEntry.countLoc', SC.loc); } catch (e) {}
+  scInit(); scRenderRows();
+});
+['scCat', 'scShow'].forEach(id => $(id).addEventListener('change', scRenderRows));
+$('scQ').addEventListener('input', scRenderRows);
+$('scDate').addEventListener('input', e => { const el = e.target; let v = el.value.replace(/\D/g, '').slice(0, 8), o = v.slice(0, 2); if (v.length > 2) o += '-' + v.slice(2, 4); if (v.length > 4) o += '-' + v.slice(4); el.value = o; const d = scDraft(); d.date = o; scSaveDraft(d); });
+$('scCDate').addEventListener('input', e => { const el = e.target; let v = el.value.replace(/\D/g, '').slice(0, 8), o = v.slice(0, 2); if (v.length > 2) o += '-' + v.slice(2, 4); if (v.length > 4) o += '-' + v.slice(4); el.value = o; });
+$('scNote').addEventListener('input', () => { const d = scDraft(); d.note = $('scNote').value; scSaveDraft(d); });
+$('scClear').onclick = () => {
+  const n = Object.keys(scDraft().items).length; if (!n) return;
+  if (!confirm('Clear the ' + n + ' counted item(s) for ' + SC.loc + ' on this device? Nothing in the sheet changes.')) return;
+  scSaveDraft({ date: todayStr(), note: '', items: {} }); scInit(); scRenderRows(); $('scMsg').textContent = 'Count cleared';
+};
+$('scSave').onclick = async () => {
+  const d = scDraft(), items = Object.values(d.items);
+  if (!items.length || SC.busy) return;
+  if (!/^\d{2}-\d{2}-\d{4}$/.test(d.date || '')) { $('scMsg').textContent = 'Count date must be DD-MM-YYYY'; return; }
+  if (!d.id) { d.id = 'C' + d.date.split('-').reverse().join('').slice(2) + '-' + SC.loc + '-' + Date.now().toString(36).slice(-4).toUpperCase(); scSaveDraft(d); }
+  SC.busy = true; $('scSave').disabled = true; $('scMsg').textContent = 'Saving count…';
+  try {
+    const j = await api('countSave', { count: { id: d.id, date: d.date, loc: SC.loc, note: d.note, rows: items.map(x => ({ prod: x.prod, phys: x.phys, sys: x.sys })) } });
+    if (!j.ok) throw new Error(/unknown action/i.test(j.error || '') ? 'The sheet script is older than ' + SHEET_SCRIPT + '. Paste the new Code.gs and deploy a new version.' : j.error);
+    scSaveDraft({ date: todayStr(), note: '', items: {} }); scInit(); scRenderRows();
+    $('scMsg').textContent = 'Count ' + d.id + ' saved' + (j.again ? ' (it was already in the sheet)' : ': ' + j.rows + ' items, ' + j.diffs + ' differ') + '. See Differences & corrections.';
+    SC.list = null;
+  } catch (e) { $('scMsg').textContent = e.message === 'Failed to fetch' ? 'Could not reach the sheet script. The count is still on this device; try again.' : e.message; }
+  finally { SC.busy = false; scSum(); }
+};
+$('scView').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  SC.view = b.dataset.v; scRender(); if (SC.view === 'diff' && !SC.list) scLoad();
+});
+async function scLoad() {
+  if (!S.token || SC.busy) return;
+  SC.busy = true; const keep = $('scMsg').textContent; $('scMsg').textContent = 'Loading counts…';
+  try {
+    const j = await api('countList', {});
+    if (!j.ok) throw new Error(/unknown action/i.test(j.error || '') ? 'The sheet script is older than ' + SHEET_SCRIPT + '. Paste the new Code.gs and deploy a new version.' : j.error);
+    SC.list = j.rows; SC.sel.clear(); $('scMsg').textContent = j.rows.length ? (/saving|loading/i.test(keep) ? '' : keep) : 'No counts saved yet';
+  } catch (e) { $('scMsg').textContent = e.message === 'Failed to fetch' ? 'Could not reach the sheet script.' : e.message; }
+  finally { SC.busy = false; scRender(); }
+}
+function scRenderList() {
+  if (!SC.list) { $('scList').innerHTML = ''; return; }
+  const st = $('scSt').value, loc = $('scDLoc').value, q = norm($('scDQ').value), same = $('scSame').checked;
+  const rows = SC.list.filter(x => (!st || x.status === st) && (!loc || x.loc === loc) && (!q || norm(x.prod).includes(q)));
+  const groups = new Map();
+  rows.forEach(x => { if (!groups.has(x.id)) groups.set(x.id, []); groups.get(x.id).push(x); });
+  const ids = [...groups.keys()].reverse();   // newest count first
+  let h = '';
+  for (const id of ids) {
+    const g = groups.get(id), shown = g.filter(x => same || x.diff !== 0), f = g[0];
+    const nd = g.filter(x => x.diff !== 0).length;
+    if (!shown.length) continue;
+    const allSel = shown.filter(x => x.diff !== 0 && x.status !== 'Corrected').every(x => SC.sel.has(x.r));
+    h += '<div class="card"><div class="scgrp"><h2 style="margin:0">' + esc(f.loc) + ' · ' + esc(f.date) + '</h2><span class="muted small">' + esc(id) + ' · by ' + esc(f.by || '—') + (f.note ? ' · ' + esc(f.note) : '') + '</span>' +
+      '<span class="tag ' + (nd ? 't-warn' : 't-ok') + '">' + nd + ' of ' + g.length + ' differ</span>' +
+      (shown.some(x => x.diff !== 0 && x.status !== 'Corrected') ? '<label style="display:flex;gap:6px;align-items:center;margin-left:auto"><input type="checkbox" data-scall="' + esc(id) + '"' + (allSel ? ' checked' : '') + '> select all</label>' : '') + '</div>' +
+      '<div class="tw"><table class="sctab"><thead><tr><th></th><th>Product</th><th class="n">Tool stock then</th><th class="n">Physical</th><th class="n">Difference</th><th class="n">Tool stock now</th><th>Status</th></tr></thead><tbody>' +
+      shown.map(x => {
+        const now = stockAt(x.prod, x.loc), can = x.diff !== 0 && x.status !== 'Corrected';
+        return '<tr class="' + (x.status === 'Open' ? '' : 'done') + '"><td>' + (can ? '<input type="checkbox" data-scr="' + x.r + '"' + (SC.sel.has(x.r) ? ' checked' : '') + '>' : '') + '</td><td>' + esc(x.prod) + '</td><td class="n">' + fmtN(x.sys) + '</td><td class="n">' + fmtN(x.phys) + '</td>' +
+          '<td class="n">' + scDiffCell(x.diff) + '</td><td class="n">' + fmtN(now) + '</td>' +
+          '<td>' + (x.status === 'Corrected' ? '<span class="tag t-ok" title="Batch ' + esc(x.batch) + '">Corrected</span> <span class="muted small">' + esc(x.sAt) + '</span>' : x.status === 'Ignored' ? '<span class="tag">Ignored</span>' : x.diff === 0 ? '' : '<span class="tag t-warn">Open</span>' + (x.undone ? ' <span class="muted small">correction undone</span>' : '')) + '</td></tr>';
+      }).join('') + '</tbody></table></div></div>';
+  }
+  $('scList').innerHTML = h || '<div class="card"><p class="muted">Nothing to show' + (st ? ' with status ' + st : '') + '.</p></div>';
+  scSelSum();
+}
+function scSelSum() {
+  const pick = (SC.list || []).filter(x => SC.sel.has(x.r));
+  const inN = pick.filter(x => x.diff > 0 && x.status === 'Open').length, outN = pick.filter(x => x.diff < 0 && x.status === 'Open').length;
+  $('scSel').innerHTML = pick.length ? '<b>' + pick.length + '</b> selected' + (inN || outN ? ' · correction: ' + inN + ' into STOCK IN, ' + outN + ' into STOCK OUT' : '') : 'Tick the items to correct or ignore';
+  $('scCorrect').disabled = !(inN + outN); $('scIgnore').disabled = !pick.some(x => x.status === 'Open'); $('scReopen').disabled = !pick.some(x => x.status === 'Ignored');
+}
+$('scList').addEventListener('change', e => {
+  const r = e.target.closest('[data-scr]'), a = e.target.closest('[data-scall]');
+  if (r) { const n = +r.dataset.scr; if (r.checked) SC.sel.add(n); else SC.sel.delete(n); scSelSum(); }
+  if (a) {
+    const same = $('scSame').checked, st = $('scSt').value;
+    SC.list.filter(x => x.id === a.dataset.scall && x.diff !== 0 && x.status !== 'Corrected' && (!st || x.status === st)).forEach(x => { if (a.checked) SC.sel.add(x.r); else SC.sel.delete(x.r); });
+    scRenderList();
+  }
+});
+['scSt', 'scDLoc', 'scSame'].forEach(id => $(id).addEventListener('change', () => { SC.sel.clear(); scRenderList(); }));
+$('scDQ').addEventListener('input', scRenderList);
+$('scReload').onclick = () => scLoad();
+async function scMark(status) {
+  const pick = SC.list.filter(x => SC.sel.has(x.r) && (status === 'Ignored' ? x.status === 'Open' : x.status === 'Ignored'));
+  if (!pick.length || SC.busy) return;
+  SC.busy = true; $('scMsg').textContent = 'Saving…';
+  try {
+    const j = await api('countMark', { status, rows: pick.map(x => ({ r: x.r, prod: x.prod })) });
+    if (!j.ok) throw new Error(j.error);
+    $('scMsg').textContent = j.marked + ' item(s) marked ' + status;
+  } catch (e) { $('scMsg').textContent = e.message; }
+  finally { SC.busy = false; }
+  scLoad();
+}
+$('scIgnore').onclick = () => scMark('Ignored');
+$('scReopen').onclick = () => scMark('Open');
+$('scCorrect').onclick = async () => {
+  const pick = SC.list.filter(x => SC.sel.has(x.r) && x.status === 'Open' && x.diff !== 0);
+  const date = $('scCDate').value.trim();
+  if (!pick.length || SC.busy) return;
+  if (!/^\d{2}-\d{2}-\d{4}$/.test(date)) { $('scMsg').textContent = 'Correction date must be DD-MM-YYYY'; return; }
+  const inN = pick.filter(x => x.diff > 0).length, outN = pick.length - inN;
+  if (!confirm('Save ' + pick.length + ' Stock correction row(s) dated ' + date + '?\n' + inN + ' into STOCK IN, ' + outN + ' into STOCK OUT.')) return;
+  SC.busy = true; $('scCorrect').disabled = true; $('scMsg').textContent = 'Saving corrections…';
+  const sig = pick.map(x => x.r).sort((a, b) => a - b).join(',') + '|' + date;   // same items again (e.g. after a lost reply) → same save ID, never saved twice
+  if (SC.cidSig !== sig) { SC.cidSig = sig; SC.cid = 'sc' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  const cid = SC.cid;
+  try {
+    const j = await api('countCorrect', { cid, date, rows: pick.map(x => ({ r: x.r, prod: x.prod })) });
+    if (!j.ok) throw new Error(j.error);
+    SC.cid = null; SC.cidSig = null; SC.sel.clear();
+    $('scMsg').textContent = (j.again ? 'Already saved' : j.rows + ' Stock correction row(s) saved') + ' (batch ' + j.batch + '). Copy them to the original sheet from Copy to original sheet.' + (j.warn ? ' ' + j.warn : '');
+    loadAll({ quiet: true });
+  } catch (e) { $('scMsg').textContent = e.message === 'Failed to fetch' ? 'Could not reach the sheet script. Press Make correction again; it will not save twice.' : e.message; }
+  finally { SC.busy = false; }
+  scLoad();
+};
 
 /* ───────── COPY TO THE ORIGINAL SHEET ─────────
    The sheet script notes every row written in STOCK IN / STOCK OUT / HELPER SHEET per day (tool saves and hand edits).
@@ -2191,6 +2460,31 @@ function cpSave(o) {
   } catch (e) {}
 }
 const cpSig = row => row.r + '|' + row.v.join('\u0001');
+// Clear: hides rows from this page (only here, on this device). A row that changes again shows again. Undo brings back the last clear.
+function cpUndoList() { try { return JSON.parse(localStorage.getItem('imsEntry.cpUndo') || '[]'); } catch (e) { return []; } }
+function cpUndoSave(a) { try { localStorage.setItem('imsEntry.cpUndo', JSON.stringify(a.slice(-10))); } catch (e) {} }
+function cpClear(tabs, which) {   // which: 'copied' (new + changed rows already copied) or 'ch' (all changed rows)
+  const j = CP.data; if (!j) return 0;
+  const st = cpStore(), act = { day: j.day, t: Date.now(), keys: {} }; let n = 0;
+  for (const k of tabs) {
+    const key = j.day + '|' + k, o = st[key] || { s: [] }, done = new Set(o.s || []), hid = new Set(o.x || []);
+    const rows = ((j.tabs[k] || {}).rows || []).filter(r => !hid.has(cpSig(r)) && (which === 'ch' ? !r.isNew : done.has(cpSig(r))));
+    if (!rows.length) continue;
+    rows.forEach(r => hid.add(cpSig(r))); n += rows.length;
+    act.keys[key] = rows.map(cpSig); st[key] = Object.assign(o, { x: [...hid], t: Date.now() });
+  }
+  if (!n) return 0;
+  cpSave(st); const u = cpUndoList(); u.push(act); cpUndoSave(u); return n;
+}
+function cpUndo() {
+  const u = cpUndoList(), act = u.pop(); if (!act) return 0;
+  const st = cpStore(); let n = 0;
+  for (const [key, sigs] of Object.entries(act.keys)) {
+    const o = st[key]; if (!o || !o.x) continue;
+    const back = new Set(sigs); o.x = o.x.filter(x => !back.has(x)); o.t = Date.now(); n += sigs.length;
+  }
+  cpSave(st); cpUndoSave(u); return { n, day: act.day };
+}
 async function loadToday(quiet) {
   if (!S.token || CP.busy) return;
   const day = $('cpDay').value.trim() || todayStr();
@@ -2204,33 +2498,50 @@ async function loadToday(quiet) {
   } catch (e) { $('cpMsg').textContent = e.message === 'Failed to fetch' ? 'Could not reach the sheet script.' : e.message; }
   finally { CP.busy = false; }
 }
+// link to one tab: gid from the sheet script (v2.3.3+); without it, the sheet opens at its first tab
+function cpLink(which, k) {
+  const L = CP.data && CP.data.links && CP.data.links[which];
+  const url = (L && L.url) || (which === 'orig' ? ORIG_URL : '');
+  if (!url) return '';
+  return url.replace(/[#?].*$/, '').replace(/\/edit$/, '') + '/edit' + (L && L[k] != null ? '#gid=' + L[k] : '');
+}
 function renderCopy() {
   const j = CP.data; if (!j) return;
   const st = cpStore();
   let h = '';
   for (const [k, name, cols] of CPTABS) {
-    const t = j.tabs[k] || { rows: [] }, key = j.day + '|' + k, done = new Set((st[key] && st[key].s) || []);
+    const t0 = j.tabs[k] || { rows: [] }, key = j.day + '|' + k, done = new Set((st[key] && st[key].s) || []), hid = new Set((st[key] && st[key].x) || []);
+    const t = { rows: t0.rows.filter(r => !hid.has(cpSig(r))) }, nHid = t0.rows.length - t.rows.length;
     const nw = t.rows.filter(r => r.isNew), ch = t.rows.filter(r => !r.isNew);
+    const nCopied = t.rows.filter(r => done.has(cpSig(r))).length;
     const left = nw.filter(r => !done.has(cpSig(r)));
     const all = nw.length && !left.length;
     const firstAt = nw.length ? nw[0].r : null;
     h += '<div class="card cpcard' + (all ? ' alldone' : '') + '" data-k="' + k + '"><h2>' + name +
       (nw.length ? (all ? ' <span class="tag t-ok">✓ all ' + nw.length + ' copied</span>' : ' <span class="tag t-warn">' + left.length + ' of ' + nw.length + ' not copied yet</span>') : ' <span class="tag">no new rows</span>') +
-      (ch.length ? ' <span class="tag t-bad">' + ch.length + ' changed</span>' : '') + '</h2>';
+      (ch.length ? ' <span class="tag t-bad">' + ch.length + ' changed</span>' : '') +
+      (nHid ? ' <span class="tag" title="Cleared from this page. Undo last clear brings them back.">' + nHid + ' cleared</span>' : '') +
+      (nCopied ? ' <button class="b sm" style="margin-left:auto" data-cpclr="' + k + '" data-w="copied">Clear ' + nCopied + ' copied</button>' : '') + '</h2>';
+    const openO = '<a class="b" href="' + esc(cpLink('orig', k)) + '" target="_blank" rel="noopener" title="Open ' + name + ' in the original IMS sheet">Open original ' + name + ' ↗</a>' +
+      (cpLink('tool', k) ? '<a class="b sm" href="' + esc(cpLink('tool', k)) + '" target="_blank" rel="noopener" title="Open ' + name + ' in this tool\'s sheet">this tool\'s ' + name + ' ↗</a>' : '');
+    if (!nw.length && !ch.length) h += '<div class="acts">' + openO + '</div>';
     if (nw.length) {
       h += '<div class="acts">' +
         (left.length && left.length < nw.length ? '<button class="b p" data-cp="' + k + '" data-w="left">Copy ' + left.length + ' not copied</button><button class="b" data-cp="' + k + '" data-w="all">Copy all ' + nw.length + ' again</button>'
           : '<button class="b' + (all ? '' : ' p') + '" data-cp="' + k + '" data-w="all">' + (all ? 'Copied ✓ · copy ' + nw.length + ' row' + (nw.length > 1 ? 's' : '') + ' again' : 'Copy ' + nw.length + ' row' + (nw.length > 1 ? 's' : '')) + '</button>') +
-        '<span class="muted small">Row' + (nw.length > 1 ? 's ' + firstAt + '–' + nw[nw.length - 1].r : ' ' + firstAt) + ' in this sheet. In the original, paste at the first empty row' + (firstAt ? ' (row ' + firstAt + ' if both sheets are in step)' : '') + '.</span></div>';
+        '<span class="muted small">Row' + (nw.length > 1 ? 's ' + firstAt + '–' + nw[nw.length - 1].r : ' ' + firstAt) + ' in this sheet. In the original, paste at the first empty row' + (firstAt ? ' (row ' + firstAt + ' if both sheets are in step)' : '') + '.</span>' + openO + '</div>';
       h += cpTable(nw, cols, done);
     }
     if (ch.length) {
       h += '<h3 style="margin:14px 0 4px">Changed today in rows that were already there</h3><p class="muted small" style="margin:0 0 8px">Do not paste these at the end: find the same row in the original ' + name + ' and change it to match.</p>' +
-        '<div class="acts"><button class="b" data-cp="' + k + '" data-w="ch">Copy ' + ch.length + ' changed row' + (ch.length > 1 ? 's' : '') + '</button></div>' + cpTable(ch, cols, done);
+        '<div class="acts"><button class="b" data-cp="' + k + '" data-w="ch">Copy ' + ch.length + ' changed row' + (ch.length > 1 ? 's' : '') + '</button>' +
+        (nw.length ? '' : openO) + '<button class="b" data-cpclr="' + k + '" data-w="ch" title="Hide them here without copying (e.g. after pasting the whole sheet)">Clear ' + ch.length + ' changed</button></div>' + cpTable(ch, cols, done);
     }
     h += '</div>';
   }
   $('cpBody').innerHTML = h;
+  const u = cpUndoList(); $('cpUndo').hidden = !u.length;
+  if (u.length) { const a = u[u.length - 1]; $('cpUndo').textContent = 'Undo last clear (' + Object.values(a.keys).reduce((s, x) => s + x.length, 0) + ' rows, ' + a.day + ')'; }
 }
 function cpTable(rows, cols, done) {
   return '<div class="cpwrap"><table><thead><tr><th>Row</th>' + cols.map((c, i) => '<th' + (/^Qty/.test(c) ? ' style="text-align:right"' : '') + '>' + c + '</th>').join('') + '<th></th></tr></thead><tbody>' +
@@ -2257,6 +2568,24 @@ $('cpBody').addEventListener('click', async e => {
   renderCopy();
 });
 $('cpLoad').onclick = () => loadToday();
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-cpclr]'); if (!b || !CP.data) return;
+  const n = cpClear([b.dataset.cpclr], b.dataset.w);
+  $('cpMsg').textContent = n ? n + ' row' + (n > 1 ? 's' : '') + ' cleared · Undo last clear brings them back' : 'Nothing to clear';
+  renderCopy();
+});
+$('cpClrAll').onclick = () => {
+  if (!CP.data) return;
+  const n = cpClear(CPTABS.map(x => x[0]), 'copied');
+  $('cpMsg').textContent = n ? n + ' copied row' + (n > 1 ? 's' : '') + ' cleared · Undo last clear brings them back' : 'No copied rows to clear';
+  renderCopy();
+};
+$('cpUndo').onclick = () => {
+  const r = cpUndo(); if (!r) return;
+  if (CP.data && r.day !== CP.data.day) { $('cpDay').value = r.day; loadToday(); }
+  else renderCopy();
+  $('cpMsg').textContent = r.n + ' row' + (r.n > 1 ? 's' : '') + ' back on the list';
+};
 $('cpToday').onclick = () => { $('cpDay').value = todayStr(); loadToday(); };
 $('cpDay').addEventListener('keydown', e => { if (e.key === 'Enter') loadToday(); });
 $('cpDay').addEventListener('input', e => { const el = e.target; let v = el.value.replace(/\D/g, '').slice(0, 8), o = v.slice(0, 2); if (v.length > 2) o += '-' + v.slice(2, 4); if (v.length > 4) o += '-' + v.slice(4); el.value = o; });
@@ -2280,6 +2609,7 @@ function showTab(t) {
   if (t === 'home') renderHome();
   if (t === 'set') { srRender(); fillProdCfg(); }
   if (t === 'copy') { if (!$('cpDay').value) $('cpDay').value = todayStr(); loadToday(); }
+  if (t === 'count') { scInit(); if (SC.view === 'diff') scLoad(); else scRender(); }
 }
 $('nav').addEventListener('click', e => {
   const b = e.target.closest('a[data-t]'); if (!b) return;
