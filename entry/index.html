@@ -294,6 +294,8 @@ input.q.kgq:focus{box-shadow:0 0 0 3px color-mix(in srgb,#ffd23f 45%,transparent
   table.rt tr > td{flex:1 1 140px;order:5}
   table.rt tr > td:first-child{order:0}
   table.rt tr > td:has(.pin){order:1;flex:1 1 180px}
+  /* the name as written (message / list) sits right above its IMS product, full width, so the two are easy to match */
+  table.rt tr > td.srcname{order:0;flex-basis:100%;font-weight:600}
   table.rt tr > td.n:has(input.q){order:2;flex:0 1 112px;min-width:84px}
   table.rt tr > td:has(.seg [data-act=basis]){order:3;flex:0 0 auto}
   table.rt tr > td:has([data-act=loc]){order:4;flex:1 1 230px}
@@ -392,6 +394,13 @@ svg g[stroke="#e3a613"]{stroke:var(--v-logo-line)}
 /* headings in the theme colour: page titles, card titles, section titles, pop-up titles, table headings */
 h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head)}
 #side h1,#side h2,#side h3{color:inherit}
+
+/* refresh button spins while the page is reading from or saving to the sheet */
+@keyframes imsSpin{to{transform:rotate(360deg)}}
+#refresh svg{transform-origin:50% 50%}
+#refresh.spin svg{animation:imsSpin .9s linear infinite}
+#refresh.spin{color:var(--brand)}
+@media (prefers-reduced-motion: reduce){#refresh.spin svg{animation-duration:2.4s}}
 </style>
 </head>
 <body>
@@ -693,7 +702,7 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
 
 <script>
 'use strict';
-const VERSION = 'v2.6.2';
+const VERSION = 'v2.6.4';
 const SHEET_SCRIPT = 'v2.4.2';
 const ORIG_URL = 'https://docs.google.com/spreadsheets/d/1chKSz8QzTCTq6rfvbCcpJd0CsdkzyLIh2w09PBX3nS4/edit';   // the original IMS sheet (MIS)
 const DASH_URL = '../';   // the IMS Stock Dashboard (same site, one folder up)
@@ -1713,7 +1722,7 @@ function renderProd() {
   g.rows.forEach((r, i) => {
     const from = r.k === 'bb1' ? 'BB1 · ' + r.shift + ' · Team ' + r.team : r.k === 'bb2m' ? 'BB2 ' + (r.machine || '') + ' · ' + r.shift + ' · WC' : r.k === 'coil' ? 'BB2 coiling · ' + r.shift : SEC_LABEL[r.sec] + ' · ' + r.shift;
     const q = qtyOf(r), kgItem = !r.k && (r.sec === 'barbed' || (r.prod && isKgProduct(r.prod)));
-    h += '<tr class="' + (r.skip ? 'skip' : '') + '"><td class="small muted">' + esc(from) + '</td><td>' + esc(r.src) + '</td><td>' + prodCell(r, i, 'prod') + '</td><td>' + howTag(r) + '</td>' +
+    h += '<tr class="' + (r.skip ? 'skip' : '') + '"><td class="small muted">' + esc(from) + '</td><td class="srcname">' + esc(r.src) + '</td><td>' + prodCell(r, i, 'prod') + '</td><td>' + howTag(r) + '</td>' +
       '<td class="n">' + (r.k ? '<input class="q" data-g="prod" data-i="' + i + '" data-f="qty" value="' + (r.qty == null ? '' : r.qty) + '" inputmode="decimal">' : fmtN(q) + (kgItem ? ' <span class="tag t-info">kg</span>' : '')) + '</td>' +
       '<td>' + (r.k ? '<select data-g="prod" data-i="' + i + '" data-f="loc">' + LOCS.map(l => '<option' + (l === r.loc ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' : r.loc) + '</td>' +
       '<td class="n">' + (r.prod ? fmtN(stockAt(r.prod, r.loc)) : '') + '</td>' +
@@ -2925,6 +2934,13 @@ function afterStart() {
   }
   new MutationObserver(() => { if (!q) q = requestAnimationFrame(label); }).observe(document.querySelector('main'), { childList: true, subtree: true });
   label();
+})();
+
+// spin the refresh button while syncing (and for a moment after a click, so the click is seen)
+(function () {
+  let until = 0; const btn = document.getElementById('refresh'); if (!btn) return;
+  btn.addEventListener('click', () => { until = Date.now() + 700; btn.classList.add('spin'); });
+  setInterval(() => { let busy = false; try { busy = !!(S.loading || (typeof OB !== 'undefined' && (OB.busy || OB.items.some(i => i.state === 'sending')))); } catch (e) {} if (busy) until = Math.max(until, Date.now() + 400); btn.classList.toggle('spin', busy || Date.now() < until); }, 150);
 })();
 </script>
 <script>

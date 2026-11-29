@@ -380,6 +380,13 @@ svg g[stroke="#e3a613"]{stroke:var(--v-logo-line)}
 /* headings in the theme colour: page titles, card titles, section titles, pop-up titles, table headings */
 h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head)}
 #side h1,#side h2,#side h3{color:inherit}
+
+/* refresh button spins while the page is reading from or saving to the sheet */
+@keyframes imsSpin{to{transform:rotate(360deg)}}
+#refresh svg{transform-origin:50% 50%}
+#refresh.spin svg{animation:imsSpin .9s linear infinite}
+#refresh.spin{color:var(--brand)}
+@media (prefers-reduced-motion: reduce){#refresh.spin svg{animation-duration:2.4s}}
 </style>
 </head>
 <body>
@@ -496,7 +503,7 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
 <script>
 'use strict';
 /* ───────── shell: login, loading the data, theme ───────── */
-const VERSION = 'v1.3.2', SHEET_SCRIPT = 'v2.3.1', ENTRY_URL = 'entry/';
+const VERSION = 'v1.3.3', SHEET_SCRIPT = 'v2.3.1', ENTRY_URL = 'entry/';
 const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwpYrxJhyc5gOd1ZABq3x0vYQdpmr2aixqcKCV8Sjv9Jo3IAdGboRMpHbW9_sSlA1aw/exec';   // new sheet (06-11-2026)
 // the old sheet's address, if a browser still has it saved, is dropped so it uses the new sheet
 try { if (localStorage.getItem('ims.url') === 'https://script.google.com/macros/s/AKfycbws7kmv6v4aR-UvP22BTQS7DtoMMFbrv4aKdbseCPuthXisC3wI7e9U-SOWMU_uDng/exec') localStorage.removeItem('ims.url'); } catch (e) {}
@@ -1824,6 +1831,13 @@ startShell();   // after startApp exists
   }
   new MutationObserver(() => { if (!q) q = requestAnimationFrame(label); }).observe(document.querySelector('main'), { childList: true, subtree: true });
   label();
+})();
+
+// spin the refresh button while syncing (and for a moment after a click, so the click is seen)
+(function () {
+  let until = 0; const btn = document.getElementById('refresh'); if (!btn) return;
+  btn.addEventListener('click', () => { until = Date.now() + 700; btn.classList.add('spin'); });
+  setInterval(() => { let busy = false; try { busy = !!syncing; } catch (e) {} if (busy) until = Math.max(until, Date.now() + 400); btn.classList.toggle('spin', busy || Date.now() < until); }, 150);
 })();
 </script>
 <script>
