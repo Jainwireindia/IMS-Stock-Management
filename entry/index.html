@@ -491,7 +491,7 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
   </div>
   <div class="card">
     <h2>2 · Chainlink and barbed wire (typed from the photos)</h2>
-    <p class="muted small">One line per item: machine, day / night, the name as it goes in the Excel, rolls and total kg. The wire is filled in for you and remembered. Type the kg of wire <b>given</b> from stock that day; only that is taken out of stock. Leave it blank or 0 when no new wire was given. A sum works too, e.g. <code>5.2+210.71-10.15</code>.</p>
+    <p class="muted small">One line per item: machine, day / night, the name as it goes in the Excel, rolls and total kg. The wire is filled in for you and remembered. <b>Wire kg used</b> starts as the total kg; change it to the kg of wire <b>given</b> from stock that day (only that is taken out of stock), or clear it / type 0 when no new wire was given. A sum works too, e.g. <code>5.2+210.71-10.15</code>.</p>
     <div class="tw"><table id="ptTable" class="rt"></table></div>
     <div class="row" style="margin-top:8px"><button class="b" data-ptadd="ch1">+ Chainlink M1</button><button class="b" data-ptadd="ch2">+ Chainlink M2</button><button class="b" data-ptadd="barbed">+ Barbed wire</button></div>
   </div>
@@ -702,7 +702,7 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
 
 <script>
 'use strict';
-const VERSION = 'v2.6.4';
+const VERSION = 'v2.6.6';
 const SHEET_SCRIPT = 'v2.4.2';
 const ORIG_URL = 'https://docs.google.com/spreadsheets/d/1chKSz8QzTCTq6rfvbCcpJd0CsdkzyLIh2w09PBX3nS4/edit';   // the original IMS sheet (MIS)
 const DASH_URL = '../';   // the IMS Stock Dashboard (same site, one folder up)
@@ -1558,14 +1558,14 @@ function evalKg(t) {   // "5.2+210.71-10.15" → 205.76
 function draftSave() {
   try {
     localStorage.setItem('imsEntry.prodDraft', JSON.stringify({ text: $('pmText').value, date: $('prodDate').value,
-      typed: G.typed.map(t => ({ sec: t.sec, shift: t.shift, name: t.name, count: t.count, kg: t.kg, prod: t.prod, how: t.how, wire: t.wire, wireHow: t.wireHow, wkgTxt: t.wkgTxt })) }));
+      typed: G.typed.map(t => ({ sec: t.sec, shift: t.shift, name: t.name, count: t.count, kg: t.kg, prod: t.prod, how: t.how, wire: t.wire, wireHow: t.wireHow, wkgTxt: t.wkgTxt, wkgEd: t.wkgEd })) }));
   } catch (e) {}
 }
 function draftLoad() { try { return JSON.parse(localStorage.getItem('imsEntry.prodDraft') || 'null'); } catch (e) { return null; } }
 function draftClear() { try { localStorage.removeItem('imsEntry.prodDraft'); } catch (e) {} }
 function newTyped(sec) {
   const last = [...G.typed].reverse().find(t => t.sec === sec);
-  return { sec, shift: last ? last.shift : 'day', name: '', src: '', loc: 'BB2', count: null, kg: null, prod: '', how: 'new', sugg: [], wire: '', wireHow: 'pick', wireAlts: [], wkg: [], wkgTxt: [] };
+  return { sec, shift: last ? last.shift : 'day', name: '', src: '', loc: 'BB2', count: null, kg: null, prod: '', how: 'new', sugg: [], wire: '', wireHow: 'pick', wireAlts: [], wkg: [], wkgTxt: [], wkgEd: [] };
 }
 function typedResolve(t, keepWire) {
   t.src = t.name;
@@ -1573,7 +1573,13 @@ function typedResolve(t, keepWire) {
   Object.assign(t, resolveName(t.name));
   if (!keepWire || t.wireHow !== 'manual') Object.assign(t, resolveWire(t));
 }
-function typedKg(t) { const parts = wireParts(t.wire); t.wkg = parts.map((_, k) => evalKg((t.wkgTxt || [])[k])); }
+// wire kg used: starts as the row's total kg (shared equally when there are two wires); once typed over (or cleared) it stays as typed
+function typedKg(t) {
+  const parts = wireParts(t.wire); t.wkgTxt = t.wkgTxt || [];
+  if (!t.wkgEd) t.wkgEd = t.wkgTxt.map(x => x != null && String(x) !== '');   // older drafts: what was typed counts as typed
+  parts.forEach((_, k) => { if (!t.wkgEd[k]) t.wkgTxt[k] = t.kg > 0 ? String(r3(t.kg / parts.length)) : ''; });
+  t.wkg = parts.map((_, k) => evalKg(t.wkgTxt[k]));
+}
 function bb2Wire(w) {
   const found = nearestWire('gi', w.mm);
   return found.length === 1 ? { wire: found[0], wireHow: 'auto', wireAlts: [] } : { wire: found[0] || '', wireHow: found.length ? 'suggested' : 'pick', wireAlts: found.slice(1) };
@@ -1655,7 +1661,7 @@ function renderTyped() {
     const parts = wireParts(t.wire);
     const kgCells = parts.length ? parts.map((w, k) => { const v = (t.wkg || [])[k]; const bad = v != null && (isNaN(v) || v < 0);
       return '<div class="row" style="gap:4px;flex-wrap:nowrap">' + (parts.length > 1 ? '<span class="small muted" style="min-width:70px">' + esc(w.replace(/ wire/i, '').slice(0, 22)) + '</span>' : '') +
-        '<input class="q' + (bad ? ' bad' : '') + '" style="width:120px" ' + at + ' data-f="wkg" data-wi="' + k + '" value="' + esc((t.wkgTxt || [])[k] || '') + '" placeholder="none given">' + (v > 0 && /[+-]\d/.test((t.wkgTxt || [])[k] || '') ? '<span class="small">= ' + fmtN(v) + '</span>' : '') + '</div>'; }).join('') : '<span class="muted small">—</span>';
+        '<input class="q' + (bad ? ' bad' : '') + '" style="width:120px" ' + at + ' data-f="wkg" data-wi="' + k + '" value="' + esc((t.wkgTxt || [])[k] || '') + '" placeholder="none given" title="Starts as the total kg; type over it, or clear it when no new wire was given">' + (v > 0 && /[+-]\d/.test((t.wkgTxt || [])[k] || '') ? '<span class="small">= ' + fmtN(v) + '</span>' : '') + (!(t.wkgEd || [])[k] && v > 0 ? '<span class="small muted">= total kg</span>' : (t.wkgEd || [])[k] && t.kg > 0 && !(v > 0) ? '<button class="chip" ' + at + ' data-act="wkgreset" data-wi="' + k + '">use total kg</button>' : '') + '</div>'; }).join('') : '<span class="muted small">—</span>';
     h += '<tr><td><select ' + at + ' data-f="sec">' + [['ch1', 'Chainlink M1'], ['ch2', 'Chainlink M2'], ['barbed', 'Barbed wire']].map(([v, l]) => '<option value="' + v + '"' + (t.sec === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></td>' +
       '<td><select ' + at + ' data-f="shift"><option value="day"' + (t.shift === 'day' ? ' selected' : '') + '>Day</option><option value="night"' + (t.shift === 'night' ? ' selected' : '') + '>Night</option></select></td>' +
       '<td><input class="pin' + (t.name ? '' : ' bad') + '" list="dlt" ' + at + ' data-f="name" value="' + esc(t.name) + '" placeholder="e.g. Tata Ch 90x90x2.5mmx5x50"></td>' +
@@ -1962,20 +1968,35 @@ document.addEventListener('change', e => {
     if (w) { r.wire = w; r.wireHow = 'manual'; } else { r.wire = ''; r.wireHow = 'pick'; }
     if (r.sec) typedKg(r);
   } else if (f === 'qty') { const q = parseFloat(t.value); r.qty = isNaN(q) ? null : q; }
-  else if (f === 'count' || f === 'kg') { const q = parseFloat(String(t.value).replace(/,/g, '')); r[f] = isNaN(q) ? null : q; }
-  else if (f === 'wkg') { (r.wkgTxt = r.wkgTxt || [])[+t.dataset.wi] = t.value.trim(); typedKg(r); }
+  else if (f === 'count' || f === 'kg') { const q = parseFloat(String(t.value).replace(/,/g, '')); r[f] = isNaN(q) ? null : q; if (g === 'pt' && f === 'kg') typedKg(r); }
+  else if (f === 'wkg') { const k = +t.dataset.wi; (r.wkgTxt = r.wkgTxt || [])[k] = t.value.trim(); (r.wkgEd = r.wkgEd || [])[k] = true; typedKg(r); }
   else if (f === 'name' && g === 'pt') { r.name = t.value.replace(/\s+/g, ' ').trim(); typedResolve(r, true); typedKg(r); }
   else if (f === 'newName' || f === 'newCat') { r[f] = t.value; return; }
   else if (f === 'newCatSel') { r.catNew = t.value === '__new'; r.newCat = r.catNew ? '' : t.value; rerender(g); return; }
   else r[f] = t.value;
-  rerender(g);
+  rerenderKeep(g);
 });
+// redraw after a change without losing the cursor: the change fires as Tab / a click leaves the box, so the table is
+// redrawn just after the cursor has moved, and the box it moved to (same row / column / wire) is focused again.
+function rerenderKeep(g) {
+  setTimeout(() => {
+    const a = document.activeElement, d = a && a.dataset;
+    const key = d && d.f && d.g != null ? { g: d.g, i: d.i, f: d.f, wi: d.wi, act: d.act } : null;
+    rerender(g);
+    if (!key) return;
+    let q = '[data-g="' + key.g + '"][data-i="' + key.i + '"][data-f="' + key.f + '"]';
+    if (key.wi != null) q += '[data-wi="' + key.wi + '"]';
+    const el = document.querySelector(q);
+    if (el && el !== document.activeElement) { el.focus(); if (el.select && el.tagName === 'INPUT') try { el.select(); } catch (e) {} }
+  }, 0);
+}
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]'); if (!t || !t.dataset.g) return;
   const g = t.dataset.g, i = +t.dataset.i, rows = gridRows(g), r = rows[i], a = t.dataset.act;
   if (a === 'ok') { r.how = 'manual'; if (g === 'prod' && wantsWire(r) && r.wireHow !== 'manual' && r.wireHow !== 'learned') { Object.assign(r, resolveWire(r)); if (r.sec) typedKg(r); } }
   else if (a === 'pick') { r.prod = t.dataset.p; r.how = 'manual'; if (g === 'prod' && wantsWire(r) && r.wireHow !== 'manual' && r.wireHow !== 'learned') { Object.assign(r, resolveWire(r)); if (r.sec) typedKg(r); } }
   else if (a === 'wok') r.wireHow = 'manual';
+  else if (a === 'wkgreset') { (r.wkgEd = r.wkgEd || [])[+t.dataset.wi] = false; typedKg(r); }
   else if (a === 'wpick') { r.wire = t.dataset.p; r.wireHow = 'manual'; if (r.sec) typedKg(r); }
   else if (a === 'skip') r.skip = !r.skip;
   else if (a === 'del') rows.splice(i, 1);
