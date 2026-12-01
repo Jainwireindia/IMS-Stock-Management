@@ -6,7 +6,7 @@
 <meta charset="utf-8">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#0f6a73">
 <link rel="apple-touch-icon" href="../icons/entry-apple-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -746,8 +746,8 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
 
 <script>
 'use strict';
-const VERSION = 'v2.7.1';
-const SHEET_SCRIPT = 'v2.4.3';
+const VERSION = 'v2.7.3';
+const SHEET_SCRIPT = 'v2.4.4';
 const ORIG_URL = 'https://docs.google.com/spreadsheets/d/1chKSz8QzTCTq6rfvbCcpJd0CsdkzyLIh2w09PBX3nS4/edit';   // the original IMS sheet (MIS)
 const DASH_URL = '../';   // the IMS Stock Dashboard (same site, one folder up)
 const LOCS = ['WH', 'BB2', 'BB1'];
@@ -2168,6 +2168,14 @@ async function obSync() {
     OB.items = OB.items.filter(i => i.state !== 'done');
     OB.tries = 0; OB.lastErr = '';
   } catch (e) {
+    // The sheet itself said no (a dropdown/validation rule, a protected range…): sending it again gives the same answer,
+    // and an older sheet script could leave a row behind each time. Stop and show it instead of retrying.
+    if (/violates|validation|protected|refused|not in the .*dropdown|invalid/i.test(e.message || '')) {
+      send.forEach(i => { if (i.state === 'sending') { i.state = 'error'; i.error = 'The sheet refused this save: ' + e.message + ' — check the sheet for half-saved rows before trying again.'; } });
+      SYNCLOG.add({ k: 'refused', msg: 'stopped retrying: ' + e.message, n: send.length });
+      OB.tries = 0; OB.lastErr = ''; OB.busy = false; obStore(); obRender(); if (curTab === 'home') renderHome();
+      return;
+    }
     send.forEach(i => { if (i.state === 'sending') i.state = 'waiting'; });
     OB.tries++; OB.lastErr = e.message === 'Failed to fetch' ? 'No connection to the sheet' : e.message;
     if (!S.token) { OB.busy = false; obStore(); obRender(); return; }   // login ended; sends again after logging in
@@ -2260,7 +2268,7 @@ function srBuild() {
   if (!ev.length) L.push('  none');
   ev.forEach(e => {
     if (e.k === 'call') L.push('  ' + srStamp(e.t) + '  ' + e.a.padEnd(9) + ' ' + (e.out === 'ok' ? 'OK     ' : e.out.toUpperCase().padEnd(7)) + ' ' + String(e.ms).padStart(6) + ' ms' + (e.slow ? ' SLOW' : '') + (e.n ? ' · ' + e.n + ' save(s), ' + e.rows + ' rows [' + e.cids + ']' : '') + (e.tries ? ' · retry #' + e.tries : '') + (e.http ? ' · HTTP ' + e.http : '') + (e.msg ? ' · ' + e.msg : ''));
-    else L.push('  ' + srStamp(e.t) + '  ' + (e.k === 'retry' ? 'RETRY   ' : e.k === 'net' ? 'NETWORK ' : 'JS ERROR') + '  ' + e.msg);
+    else L.push('  ' + srStamp(e.t) + '  ' + (e.k === 'retry' ? 'RETRY   ' : e.k === 'refused' ? 'REFUSED ' : e.k === 'net' ? 'NETWORK ' : 'JS ERROR') + '  ' + e.msg);
   });
   return L.join('\n');
 }
@@ -3062,7 +3070,7 @@ function afterStart() {
   setInterval(() => { let busy = false; try { busy = !!(S.loading || (typeof OB !== 'undefined' && (OB.busy || OB.items.some(i => i.state === 'sending')))); } catch (e) {} if (busy) until = Math.max(until, Date.now() + 400); btn.classList.toggle('spin', busy || Date.now() < until); }, 150);
 })();
 
-const PWA_SW = '../sw.js', PWA_SCOPE = '../', PWA_PILL = 'conn', PWA_NAME = 'IMS Stock Entry';
+const PWA_SW = '../sw.js', PWA_SCOPE = '../', PWA_PILL = 'conn', PWA_NAME = 'IMS Stock';
 function apSyncHTML() {
   const row = (k, v) => '<div class="ap-row"><span class="muted">' + k + '</span><b>' + v + '</b></div>';
   const wait = OB.items.filter(i => i.state === 'waiting' || i.state === 'sending').length, err = OB.items.filter(i => i.state === 'error').length;
@@ -3089,7 +3097,7 @@ const apStandalone = () => matchMedia('(display-mode: standalone)').matches || n
 function apInstallHTML() {
   if (apStandalone()) return '<div class="ap-row"><span class="tag t-ok">✓ Installed</span><span class="small">You are using the app.</span></div>';
   if (PWA.installed) return '<div class="ap-row"><span class="tag t-ok">✓ Installed</span><span class="small">Open it from the home screen / start menu.</span></div>';
-  if (PWA.prompt) return '<button class="b p" id="apInstall" type="button">Install ' + PWA_NAME + ' as an app</button><p class="small muted">Adds it to the home screen / start menu; it opens in its own window, like an app.</p>';
+  if (PWA.prompt) return '<button class="b p" id="apInstall" type="button">Install ' + PWA_NAME + ' as an app</button><p class="small muted">One app for the dashboard and the entry tool: it opens in its own window, and moving between them never asks for an update. Right-click (or long-press) the app icon for <b>Stock Entry</b> directly.</p>';
   if (apIOS()) return '<p class="small"><b>iPhone / iPad:</b> open this page in <b>Safari</b> → tap <b>Share</b> (square with an arrow) → <b>Add to Home Screen</b> → <b>Add</b>.</p>';
   return '<p class="small"><b>Android (Chrome):</b> menu <b>⋮</b> → <b>Install app</b> (or <b>Add to Home screen</b>).<br><b>Computer (Chrome / Edge):</b> the install icon at the right end of the address bar, or menu → <b>Install</b>.</p>';
 }
