@@ -6,6 +6,13 @@
 <meta charset="utf-8">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f6a73">
+<link rel="apple-touch-icon" href="../icons/entry-apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="IMS Entry">
 <title>IMS Stock Entry</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Crect x='1' y='1' width='28' height='28' rx='7' fill='%230f6a73'/%3E%3Cg stroke='%23e3a613' stroke-width='1.6'%3E%3Cpath d='M10 6v18M15 6v18M20 6v18M6 10h18M6 15h18M6 20h18'/%3E%3C/g%3E%3C/svg%3E">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -367,12 +374,12 @@ input,select,textarea{font-weight:500}
 :root[data-theme="light"]{color-scheme:only light}
 :root[data-theme="dark"]{color-scheme:only dark}
 /* ===== Look v3: colour themes (Settings → Colour). Teal is the default; Violet. Each has light + dark. ===== */
-:root{--bg:#ffffff;--card:#ffffff;--ink:#0b191d;--muted:#4a6461;--line:#bfe0dc;--line2:#dcefec;--brand:#1f8a83;--brand-ink:#ffffff;--soft:#dff3f0;--bar:#2A9D95;--bar2:#9fd6d0;--tape:#1f8a83;--side:#ffffff;--side-ink:#12302d;--side-muted:#2f4f4b;--side-hi:#e6f5f3;--side-mesh:transparent;--page-mesh:rgba(42,157,149,.05);--page-glow:rgba(255,255,255,0);--shadow:0 1px 0 rgba(11,42,46,.04),0 6px 18px -8px rgba(11,60,56,.16);--v-side-bg:#ffffff;--v-side-border:1.5px solid #bfe0dc;--v-head:#17766f;--v-sub:#173c39;--v-sh:#17766f;--v-on:linear-gradient(100deg,#0b3b37,#14665f);--v-on-shadow:0 4px 12px -4px rgba(11,59,55,.55);--v-foot:#2f4f4b;--v-link:#17766f;--v-logo:#2A9D95;--v-logo-line:#e3a613;--v-gate:radial-gradient(900px 600px at 80% 110%,rgba(227,166,19,.30),transparent 60%),radial-gradient(700px 500px at 10% -10%,rgba(94,231,215,.30),transparent 60%),linear-gradient(135deg,#0b3b37 0%,#14665f 50%,#1f8a83 100%);}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#06110f;--card:#0d1f1d;--ink:#eaf6f4;--muted:#9cbab6;--line:#1f4a45;--line2:#173a36;--brand:#3fbfb5;--brand-ink:#ffffff;--soft:#123c38;--bar:#3fbfb5;--bar2:#1d5c57;--tape:#f3c969;--side:#0d1f1d;--side-ink:#e4f4f2;--side-muted:#cfe9e5;--side-hi:rgba(63,191,181,.18);--side-mesh:transparent;--page-mesh:rgba(63,191,181,.06);--page-glow:rgba(63,191,181,.12);--shadow:0 0 0 1px rgba(255,255,255,.02),0 10px 24px -10px rgba(0,0,0,.7);--v-side-bg:linear-gradient(165deg,#031010 0%,#0b2e2b 60%,#16645c 100%);--v-side-border:0;--v-head:#8fe0d7;--v-sub:rgba(255,255,255,.93);--v-sh:#f3c969;--v-on:linear-gradient(100deg,#1f8a83,#3fbfb5);--v-on-shadow:0 4px 14px -4px rgba(63,191,181,.5);--v-foot:rgba(255,255,255,.85);--v-link:#ffffff;--v-logo:#2A9D95;--v-logo-line:#e3a613;--v-gate:radial-gradient(900px 600px at 80% 110%,rgba(227,166,19,.30),transparent 60%),radial-gradient(700px 500px at 10% -10%,rgba(94,231,215,.30),transparent 60%),linear-gradient(135deg,#0b3b37 0%,#14665f 50%,#1f8a83 100%);}}
-:root[data-theme="dark"]{--bg:#06110f;--card:#0d1f1d;--ink:#eaf6f4;--muted:#9cbab6;--line:#1f4a45;--line2:#173a36;--brand:#3fbfb5;--brand-ink:#ffffff;--soft:#123c38;--bar:#3fbfb5;--bar2:#1d5c57;--tape:#f3c969;--side:#0d1f1d;--side-ink:#e4f4f2;--side-muted:#cfe9e5;--side-hi:rgba(63,191,181,.18);--side-mesh:transparent;--page-mesh:rgba(63,191,181,.06);--page-glow:rgba(63,191,181,.12);--shadow:0 0 0 1px rgba(255,255,255,.02),0 10px 24px -10px rgba(0,0,0,.7);--v-side-bg:linear-gradient(165deg,#031010 0%,#0b2e2b 60%,#16645c 100%);--v-side-border:0;--v-head:#8fe0d7;--v-sub:rgba(255,255,255,.93);--v-sh:#f3c969;--v-on:linear-gradient(100deg,#1f8a83,#3fbfb5);--v-on-shadow:0 4px 14px -4px rgba(63,191,181,.5);--v-foot:rgba(255,255,255,.85);--v-link:#ffffff;--v-logo:#2A9D95;--v-logo-line:#e3a613;--v-gate:radial-gradient(900px 600px at 80% 110%,rgba(227,166,19,.30),transparent 60%),radial-gradient(700px 500px at 10% -10%,rgba(94,231,215,.30),transparent 60%),linear-gradient(135deg,#0b3b37 0%,#14665f 50%,#1f8a83 100%);}
-:root[data-colour="violet"]{--bg:#ffffff;--card:#ffffff;--ink:#17112f;--muted:#4f4775;--line:#d3c6fb;--line2:#e6defd;--brand:#5b2be0;--brand-ink:#ffffff;--soft:#ece5ff;--bar:#6a3cf0;--bar2:#bba8f8;--tape:#5b2be0;--side:#ffffff;--side-ink:#24184f;--side-muted:#3d3170;--side-hi:#f1ecff;--side-mesh:transparent;--page-mesh:rgba(91,43,224,.05);--page-glow:rgba(255,255,255,0);--shadow:0 1px 0 rgba(60,20,170,.04),0 6px 18px -8px rgba(60,20,170,.18);--v-side-bg:#ffffff;--v-side-border:1.5px solid #d3c6fb;--v-head:#4a1fd6;--v-sub:#2e2360;--v-sh:#5b2be0;--v-on:linear-gradient(100deg,#2b0ca6,#4a1fd6);--v-on-shadow:0 4px 12px -4px rgba(43,12,166,.55);--v-foot:#3d3170;--v-link:#5b2be0;--v-logo:#6a35ea;--v-logo-line:#5ee7ff;--v-gate:radial-gradient(900px 600px at 80% 110%,rgba(226,75,216,.55),transparent 60%),radial-gradient(700px 500px at 10% -10%,rgba(34,197,232,.35),transparent 60%),linear-gradient(135deg,#3a10c4 0%,#5a24e0 50%,#7b3cf0 100%);}
-@media (prefers-color-scheme: dark){:root[data-colour="violet"]:not([data-theme="light"]){--bg:#0d0821;--card:#171033;--ink:#f2eeff;--muted:#aaa0d0;--line:#3a2c7a;--line2:#2a1f5c;--brand:#7d5cff;--brand-ink:#ffffff;--soft:#2a1b66;--bar:#7d5cff;--bar2:#3d2a8f;--tape:#22d3ee;--side:#171033;--side-ink:#ece6ff;--side-muted:#d6ccff;--side-hi:rgba(125,92,255,.22);--side-mesh:transparent;--page-mesh:rgba(125,92,255,.07);--page-glow:rgba(125,92,255,.14);--shadow:0 0 0 1px rgba(255,255,255,.02),0 10px 24px -10px rgba(0,0,0,.7);--v-side-bg:linear-gradient(165deg,#0c0628 0%,#1d0f5c 60%,#3a1a9e 100%);--v-side-border:0;--v-head:#c4b2ff;--v-sub:rgba(255,255,255,.93);--v-sh:#9fe6ff;--v-on:linear-gradient(100deg,#5b2be0,#8a4dff);--v-on-shadow:0 4px 14px -4px rgba(138,77,255,.6);--v-foot:rgba(255,255,255,.85);--v-link:#ffffff;--v-logo:#6a35ea;--v-logo-line:#5ee7ff;--v-gate:radial-gradient(900px 600px at 80% 110%,rgba(226,75,216,.55),transparent 60%),radial-gradient(700px 500px at 10% -10%,rgba(34,197,232,.35),transparent 60%),linear-gradient(135deg,#3a10c4 0%,#5a24e0 50%,#7b3cf0 100%);}}
-:root[data-colour="violet"][data-theme="dark"]{--bg:#0d0821;--card:#171033;--ink:#f2eeff;--muted:#aaa0d0;--line:#3a2c7a;--line2:#2a1f5c;--brand:#7d5cff;--brand-ink:#ffffff;--soft:#2a1b66;--bar:#7d5cff;--bar2:#3d2a8f;--tape:#22d3ee;--side:#171033;--side-ink:#ece6ff;--side-muted:#d6ccff;--side-hi:rgba(125,92,255,.22);--side-mesh:transparent;--page-mesh:rgba(125,92,255,.07);--page-glow:rgba(125,92,255,.14);--shadow:0 0 0 1px rgba(255,255,255,.02),0 10px 24px -10px rgba(0,0,0,.7);--v-side-bg:linear-gradient(165deg,#0c0628 0%,#1d0f5c 60%,#3a1a9e 100%);--v-side-border:0;--v-head:#c4b2ff;--v-sub:rgba(255,255,255,.93);--v-sh:#9fe6ff;--v-on:linear-gradient(100deg,#5b2be0,#8a4dff);--v-on-shadow:0 4px 14px -4px rgba(138,77,255,.6);--v-foot:rgba(255,255,255,.85);--v-link:#ffffff;--v-logo:#6a35ea;--v-logo-line:#5ee7ff;--v-gate:radial-gradient(900px 600px at 80% 110%,rgba(226,75,216,.55),transparent 60%),radial-gradient(700px 500px at 10% -10%,rgba(34,197,232,.35),transparent 60%),linear-gradient(135deg,#3a10c4 0%,#5a24e0 50%,#7b3cf0 100%);}
+:root{--bg:#ffffff;--card:#ffffff;--ink:#0b191d;--muted:#4a6461;--line:#bfe0dc;--line2:#dcefec;--brand:#1f8a83;--brand-ink:#ffffff;--soft:#dff3f0;--bar:#2A9D95;--bar2:#9fd6d0;--tape:#1f8a83;--side:#ffffff;--side-ink:#12302d;--side-muted:#2f4f4b;--side-hi:#e6f5f3;--side-mesh:transparent;--page-mesh:rgba(42,157,149,.05);--page-glow:rgba(255,255,255,0);--shadow:0 1px 0 rgba(11,42,46,.04),0 6px 18px -8px rgba(11,60,56,.16);--v-side-bg:#ffffff;--v-side-border:1.5px solid #bfe0dc;--v-head:#17766f;--v-sub:#173c39;--v-sh:#17766f;--v-on:linear-gradient(100deg,#0b3b37 0%,#167a72 70%,#24968e 100%);--v-on-shadow:0 4px 12px -4px rgba(11,59,55,.55);--v-foot:#2f4f4b;--v-link:#17766f;--v-logo:#2A9D95;--v-logo-line:#e3a613;--v-gate:radial-gradient(900px 600px at 80% 110%,rgba(227,166,19,.30),transparent 60%),radial-gradient(700px 500px at 10% -10%,rgba(94,231,215,.30),transparent 60%),linear-gradient(135deg,#0b3b37 0%,#14665f 50%,#1f8a83 100%);}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#06110f;--card:#0d1f1d;--ink:#eaf6f4;--muted:#9cbab6;--line:#1f4a45;--line2:#173a36;--brand:#3fbfb5;--brand-ink:#ffffff;--soft:#123c38;--bar:#3fbfb5;--bar2:#1d5c57;--tape:#f3c969;--side:#0d1f1d;--side-ink:#e4f4f2;--side-muted:#cfe9e5;--side-hi:rgba(63,191,181,.18);--side-mesh:transparent;--page-mesh:rgba(63,191,181,.06);--page-glow:rgba(63,191,181,.12);--shadow:0 0 0 1px rgba(255,255,255,.02),0 10px 24px -10px rgba(0,0,0,.7);--v-side-bg:linear-gradient(165deg,#031010 0%,#0b2e2b 60%,#16645c 100%);--v-side-border:0;--v-head:#8fe0d7;--v-sub:rgba(255,255,255,.93);--v-sh:#f3c969;--v-on:linear-gradient(100deg,#0f5a54 0%,#239b92 70%,#46c7bd 100%);--v-on-shadow:0 4px 14px -4px rgba(63,191,181,.5);--v-foot:rgba(255,255,255,.85);--v-link:#ffffff;--v-logo:#2A9D95;--v-logo-line:#e3a613;--v-gate:radial-gradient(900px 600px at 80% 110%,rgba(227,166,19,.30),transparent 60%),radial-gradient(700px 500px at 10% -10%,rgba(94,231,215,.30),transparent 60%),linear-gradient(135deg,#0b3b37 0%,#14665f 50%,#1f8a83 100%);}}
+:root[data-theme="dark"]{--bg:#06110f;--card:#0d1f1d;--ink:#eaf6f4;--muted:#9cbab6;--line:#1f4a45;--line2:#173a36;--brand:#3fbfb5;--brand-ink:#ffffff;--soft:#123c38;--bar:#3fbfb5;--bar2:#1d5c57;--tape:#f3c969;--side:#0d1f1d;--side-ink:#e4f4f2;--side-muted:#cfe9e5;--side-hi:rgba(63,191,181,.18);--side-mesh:transparent;--page-mesh:rgba(63,191,181,.06);--page-glow:rgba(63,191,181,.12);--shadow:0 0 0 1px rgba(255,255,255,.02),0 10px 24px -10px rgba(0,0,0,.7);--v-side-bg:linear-gradient(165deg,#031010 0%,#0b2e2b 60%,#16645c 100%);--v-side-border:0;--v-head:#8fe0d7;--v-sub:rgba(255,255,255,.93);--v-sh:#f3c969;--v-on:linear-gradient(100deg,#0f5a54 0%,#239b92 70%,#46c7bd 100%);--v-on-shadow:0 4px 14px -4px rgba(63,191,181,.5);--v-foot:rgba(255,255,255,.85);--v-link:#ffffff;--v-logo:#2A9D95;--v-logo-line:#e3a613;--v-gate:radial-gradient(900px 600px at 80% 110%,rgba(227,166,19,.30),transparent 60%),radial-gradient(700px 500px at 10% -10%,rgba(94,231,215,.30),transparent 60%),linear-gradient(135deg,#0b3b37 0%,#14665f 50%,#1f8a83 100%);}
+:root[data-colour="violet"]{--bg:#ffffff;--card:#ffffff;--ink:#17112f;--muted:#4f4775;--line:#d3c6fb;--line2:#e6defd;--brand:#5b2be0;--brand-ink:#ffffff;--soft:#ece5ff;--bar:#6a3cf0;--bar2:#bba8f8;--tape:#5b2be0;--side:#ffffff;--side-ink:#24184f;--side-muted:#3d3170;--side-hi:#f1ecff;--side-mesh:transparent;--page-mesh:rgba(91,43,224,.05);--page-glow:rgba(255,255,255,0);--shadow:0 1px 0 rgba(60,20,170,.04),0 6px 18px -8px rgba(60,20,170,.18);--v-side-bg:#ffffff;--v-side-border:1.5px solid #d3c6fb;--v-head:#4a1fd6;--v-sub:#2e2360;--v-sh:#5b2be0;--v-on:linear-gradient(100deg,#2b0ca6 0%,#4f22dc 70%,#7442f0 100%);--v-on-shadow:0 4px 12px -4px rgba(43,12,166,.55);--v-foot:#3d3170;--v-link:#5b2be0;--v-logo:#6a35ea;--v-logo-line:#5ee7ff;--v-gate:radial-gradient(900px 600px at 80% 110%,rgba(226,75,216,.55),transparent 60%),radial-gradient(700px 500px at 10% -10%,rgba(34,197,232,.35),transparent 60%),linear-gradient(135deg,#3a10c4 0%,#5a24e0 50%,#7b3cf0 100%);}
+@media (prefers-color-scheme: dark){:root[data-colour="violet"]:not([data-theme="light"]){--bg:#0d0821;--card:#171033;--ink:#f2eeff;--muted:#aaa0d0;--line:#3a2c7a;--line2:#2a1f5c;--brand:#7d5cff;--brand-ink:#ffffff;--soft:#2a1b66;--bar:#7d5cff;--bar2:#3d2a8f;--tape:#22d3ee;--side:#171033;--side-ink:#ece6ff;--side-muted:#d6ccff;--side-hi:rgba(125,92,255,.22);--side-mesh:transparent;--page-mesh:rgba(125,92,255,.07);--page-glow:rgba(125,92,255,.14);--shadow:0 0 0 1px rgba(255,255,255,.02),0 10px 24px -10px rgba(0,0,0,.7);--v-side-bg:linear-gradient(165deg,#0c0628 0%,#1d0f5c 60%,#3a1a9e 100%);--v-side-border:0;--v-head:#c4b2ff;--v-sub:rgba(255,255,255,.93);--v-sh:#9fe6ff;--v-on:linear-gradient(100deg,#3d17c4 0%,#6a3cf0 70%,#9459ff 100%);--v-on-shadow:0 4px 14px -4px rgba(138,77,255,.6);--v-foot:rgba(255,255,255,.85);--v-link:#ffffff;--v-logo:#6a35ea;--v-logo-line:#5ee7ff;--v-gate:radial-gradient(900px 600px at 80% 110%,rgba(226,75,216,.55),transparent 60%),radial-gradient(700px 500px at 10% -10%,rgba(34,197,232,.35),transparent 60%),linear-gradient(135deg,#3a10c4 0%,#5a24e0 50%,#7b3cf0 100%);}}
+:root[data-colour="violet"][data-theme="dark"]{--bg:#0d0821;--card:#171033;--ink:#f2eeff;--muted:#aaa0d0;--line:#3a2c7a;--line2:#2a1f5c;--brand:#7d5cff;--brand-ink:#ffffff;--soft:#2a1b66;--bar:#7d5cff;--bar2:#3d2a8f;--tape:#22d3ee;--side:#171033;--side-ink:#ece6ff;--side-muted:#d6ccff;--side-hi:rgba(125,92,255,.22);--side-mesh:transparent;--page-mesh:rgba(125,92,255,.07);--page-glow:rgba(125,92,255,.14);--shadow:0 0 0 1px rgba(255,255,255,.02),0 10px 24px -10px rgba(0,0,0,.7);--v-side-bg:linear-gradient(165deg,#0c0628 0%,#1d0f5c 60%,#3a1a9e 100%);--v-side-border:0;--v-head:#c4b2ff;--v-sub:rgba(255,255,255,.93);--v-sh:#9fe6ff;--v-on:linear-gradient(100deg,#3d17c4 0%,#6a3cf0 70%,#9459ff 100%);--v-on-shadow:0 4px 14px -4px rgba(138,77,255,.6);--v-foot:rgba(255,255,255,.85);--v-link:#ffffff;--v-logo:#6a35ea;--v-logo-line:#5ee7ff;--v-gate:radial-gradient(900px 600px at 80% 110%,rgba(226,75,216,.55),transparent 60%),radial-gradient(700px 500px at 10% -10%,rgba(34,197,232,.35),transparent 60%),linear-gradient(135deg,#3a10c4 0%,#5a24e0 50%,#7b3cf0 100%);}
 #side{background:var(--v-side-bg) !important;border-right:var(--v-side-border);color:var(--side-ink)}
 .snav a{font-weight:600;color:var(--side-ink)}
 .snav a:hover{background:var(--side-hi)}
@@ -401,6 +408,16 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
 #refresh.spin svg{animation:imsSpin .9s linear infinite}
 #refresh.spin{color:var(--brand)}
 @media (prefers-reduced-motion: reduce){#refresh.spin svg{animation-duration:2.4s}}
+/* status pill opens the Sync / Install panel */
+#asOf,#conn{cursor:pointer}
+#asOf:hover,#conn:hover{filter:brightness(.97);box-shadow:0 0 0 2px var(--line)}
+.ap-panel{position:fixed;z-index:60;width:min(380px,calc(100vw - 16px));padding:14px 16px;box-shadow:0 18px 40px -12px rgba(0,0,0,.35)}
+.ap-panel .ap-h{font-weight:800;color:var(--v-head,var(--brand));font-size:14px;margin-bottom:6px}
+.ap-panel .ap-row{display:flex;gap:8px;align-items:baseline;justify-content:space-between;padding:3px 0;font-size:13.5px;border-bottom:1px dashed var(--line2,var(--line))}
+.ap-panel .ap-row:last-of-type{border-bottom:0}
+.ap-panel .ap-row b{font-weight:600}
+.ap-panel .ap-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ap-panel p{margin:6px 0 0}
 </style>
 </head>
 <body>
@@ -467,7 +484,7 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
     <div><h1 id="pageTitle">Saves &amp; undo</h1><p id="pageSub"></p></div>
     <span class="sp"></span>
     <button id="syncChip" class="chip-sync ok" title="Saves waiting for the sheet">✓ All saved to sheet</button>
-    <span id="conn">Not connected</span>
+    <span id="conn" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false" title="Sync details and install as an app">Not connected</span>
     <button class="iconbtn" id="refresh" title="Reload data from the sheet" aria-label="Reload data"><svg width="18" height="18"><use href="#i-refresh"/></svg></button>
     <button class="iconbtn" id="themeBtn" title="Theme" aria-label="Change theme"><svg width="18" height="18"><use id="themeIcon" href="#i-auto"/></svg></button>
   </header>
@@ -702,8 +719,8 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
 
 <script>
 'use strict';
-const VERSION = 'v2.6.6';
-const SHEET_SCRIPT = 'v2.4.2';
+const VERSION = 'v2.7.0';
+const SHEET_SCRIPT = 'v2.4.3';
 const ORIG_URL = 'https://docs.google.com/spreadsheets/d/1chKSz8QzTCTq6rfvbCcpJd0CsdkzyLIh2w09PBX3nS4/edit';   // the original IMS sheet (MIS)
 const DASH_URL = '../';   // the IMS Stock Dashboard (same site, one folder up)
 const LOCS = ['WH', 'BB2', 'BB1'];
@@ -2609,7 +2626,7 @@ async function loadToday(quiet) {
   if (!/^\d{2}-\d{2}-\d{4}$/.test(day)) { $('cpMsg').textContent = 'Day must be DD-MM-YYYY'; return; }
   CP.busy = true; if (!quiet) $('cpMsg').textContent = 'Loading…';
   try {
-    const j = await api('today', { day });
+    const j = await api('today', { day, earlier: 7 });
     if (!j.ok) throw new Error(j.error === 'Unknown action' || /not allowed|unknown/i.test(j.error || '') ? 'The sheet script is older than ' + SHEET_SCRIPT + '. Paste the new Code.gs and deploy a new version.' : j.error);
     if (!j.tabs) throw new Error('The sheet script is older than ' + SHEET_SCRIPT + '. Paste the new Code.gs and deploy a new version.');
     CP.data = j; $('cpMsg').textContent = 'Checked ' + hmNow(); renderCopy();
@@ -2623,10 +2640,45 @@ function cpLink(which, k) {
   if (!url) return '';
   return url.replace(/[#?].*$/, '').replace(/\/edit$/, '') + '/edit' + (L && L[k] != null ? '#gid=' + L[k] : '');
 }
+// rows from the 7 days before that were never copied (nor cleared) on this device
+function cpEarlier() {
+  const j = CP.data, st = cpStore(), out = {};
+  if (!j || !j.earlier) return out;
+  for (const [k] of CPTABS) {
+    const doneAll = new Set(), nowRows = new Set(((j.tabs[k] || {}).rows || []).map(r => r.r));
+    Object.keys(st).forEach(key => { if (key.endsWith('|' + k)) (st[key].s || []).forEach(x => doneAll.add(x)); });
+    const list = [];
+    j.earlier.forEach(e => {
+      const t = e.tabs[k]; if (!t) return;
+      const key = e.day + '|' + k, hid = new Set((st[key] && st[key].x) || []);
+      t.rows.forEach(r => { const g = cpSig(r); if (!doneAll.has(g) && !hid.has(g) && !nowRows.has(r.r)) list.push({ day: e.day, row: r }); });
+    });
+    if (list.length) out[k] = list.sort((a, b) => a.row.r - b.row.r);
+  }
+  return out;
+}
 function renderCopy() {
   const j = CP.data; if (!j) return;
   const st = cpStore();
   let h = '';
+  const EA = cpEarlier(), eaN = Object.values(EA).reduce((n, l) => n + l.length, 0);
+  if (j.earlier && eaN) {
+    h += '<div class="card cpcard" style="border-color:var(--warn,#d9a400)"><h2>Earlier days: not copied yet <span class="tag t-warn">' + eaN + ' row' + (eaN > 1 ? 's' : '') + '</span></h2>' +
+      '<p class="muted small" style="margin:4px 0 10px">New rows from the 7 days before ' + esc(j.day) + ' that were never copied (or cleared) on this device. Copy them into the original sheet so none is missed, or clear them if they are already there.</p>';
+    for (const [k, name, cols] of CPTABS) {
+      const L = EA[k]; if (!L) continue;
+      const days = [...new Set(L.map(x => x.day))];
+      h += '<div style="margin:12px 0 4px"><b>' + name + '</b> <span class="muted small">· ' + L.length + ' row' + (L.length > 1 ? 's' : '') + ' from ' + days.join(', ') + '</span></div>' +
+        '<div class="acts"><button class="b p" data-cpold="' + k + '">Copy ' + L.length + ' row' + (L.length > 1 ? 's' : '') + '</button>' +
+        '<button class="b" data-cpoldclr="' + k + '" title="Already in the original sheet: hide them here (Undo last clear brings them back)">Clear ' + L.length + '</button>' +
+        '<span class="small muted">Rows ' + L[0].row.r + (L.length > 1 ? '–' + L[L.length - 1].row.r : '') + ' in this sheet.</span>' +
+        '<a class="b" href="' + esc(cpLink('orig', k)) + '" target="_blank" rel="noopener">Open original ' + name + ' ↗</a></div>' +
+        '<div class="cpwrap"><table><thead><tr><th>Row</th><th>Saved on</th>' + cols.map(c => '<th' + (/^Qty/.test(c) ? ' style="text-align:right"' : '') + '>' + c + '</th>').join('') + '</tr></thead><tbody>' +
+        L.map(x => '<tr><td class="rn">' + x.row.r + '</td><td class="small muted">' + esc(x.day) + '</td>' + x.row.v.map((v, i) => '<td' + (/^Qty/.test(cols[i]) ? ' class="n"' : '') + '>' + esc(v) + '</td>').join('') + '</tr>').join('') +
+        '</tbody></table></div>';
+    }
+    h += '</div>';
+  } else if (j.earlier) h += '<div class="card cpcard"><span class="tag t-ok">✓</span> <span class="small">Nothing left uncopied from the 7 days before ' + esc(j.day) + '.</span></div>';
   for (const [k, name, cols] of CPTABS) {
     const t0 = j.tabs[k] || { rows: [] }, key = j.day + '|' + k, done = new Set((st[key] && st[key].s) || []), hid = new Set((st[key] && st[key].x) || []);
     const t = { rows: t0.rows.filter(r => !hid.has(cpSig(r))) }, nHid = t0.rows.length - t.rows.length;
@@ -2687,6 +2739,24 @@ $('cpBody').addEventListener('click', async e => {
   renderCopy();
 });
 $('cpLoad').onclick = () => loadToday();
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-cpold],[data-cpoldclr]'); if (!b || !CP.data) return;
+  const k = b.dataset.cpold || b.dataset.cpoldclr, L = cpEarlier()[k]; if (!L || !L.length) return;
+  const st = cpStore(), name = CPTABS.find(x => x[0] === k)[1];
+  if (b.dataset.cpold) {
+    const clean = v => String(v).replace(/[\t\r\n]+/g, ' ');
+    const ok = await cpWrite(L.map(x => x.row.v.map(clean).join('\t')).join('\n'));
+    if (!ok) { $('cpMsg').textContent = 'The browser did not allow copying. Select the rows in the table and press Ctrl+C.'; return; }
+    L.forEach(x => { const key = x.day + '|' + k, o = st[key] || { s: [] }; o.s = [...new Set((o.s || []).concat(cpSig(x.row)))]; o.t = Date.now(); st[key] = o; });
+    cpSave(st); $('cpMsg').textContent = L.length + ' earlier row' + (L.length > 1 ? 's' : '') + ' of ' + name + ' copied · paste with Ctrl+V at the first empty row of the original';
+  } else {
+    const act = { day: CP.data.day, t: Date.now(), keys: {} };
+    L.forEach(x => { const key = x.day + '|' + k, o = st[key] || { s: [] }; o.x = [...new Set((o.x || []).concat(cpSig(x.row)))]; o.t = Date.now(); st[key] = o; (act.keys[key] = act.keys[key] || []).push(cpSig(x.row)); });
+    cpSave(st); const u = cpUndoList(); u.push(act); cpUndoSave(u);
+    $('cpMsg').textContent = L.length + ' earlier row' + (L.length > 1 ? 's' : '') + ' cleared · Undo last clear brings them back';
+  }
+  renderCopy();
+});
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-cpclr]'); if (!b || !CP.data) return;
   const n = cpClear([b.dataset.cpclr], b.dataset.w);
@@ -2840,6 +2910,7 @@ function sessWrite(s) { try { if (s) localStorage.setItem(SESS_KEY, JSON.stringi
 // the sheet script answers with its version: if it is older than this page needs, say so on every page (doesn't block)
 const verNum = v => String(v || '').replace(/^v/, '').split('.').map(Number).reduce((a, n) => a * 1000 + (n || 0), 0);
 function checkScript(v) {
+  if (v) S.serverVer = v;
   let el = $('oldScript');
   const old = v && verNum(v) < verNum(SHEET_SCRIPT);
   if (!old) { if (el) el.remove(); return; }
@@ -2963,6 +3034,68 @@ function afterStart() {
   btn.addEventListener('click', () => { until = Date.now() + 700; btn.classList.add('spin'); });
   setInterval(() => { let busy = false; try { busy = !!(S.loading || (typeof OB !== 'undefined' && (OB.busy || OB.items.some(i => i.state === 'sending')))); } catch (e) {} if (busy) until = Math.max(until, Date.now() + 400); btn.classList.toggle('spin', busy || Date.now() < until); }, 150);
 })();
+
+const PWA_SW = '../sw.js', PWA_SCOPE = '../', PWA_PILL = 'conn', PWA_NAME = 'IMS Stock Entry';
+function apSyncHTML() {
+  const row = (k, v) => '<div class="ap-row"><span class="muted">' + k + '</span><b>' + v + '</b></div>';
+  const wait = OB.items.filter(i => i.state === 'waiting' || i.state === 'sending').length, err = OB.items.filter(i => i.state === 'error').length;
+  const day = Date.now() - 864e5, calls = SYNCLOG.items.filter(e => e.k === 'call' && e.t >= day), bad = calls.filter(e => e.out !== 'ok').length;
+  return row('Connection', !navigator.onLine ? '<span class="tag t-bad">Offline</span>' : S.ready ? '<span class="tag t-ok">Connected</span>' : 'Not connected') +
+    row('Last checked', S.checkedAt ? new Date(S.checkedAt).toTimeString().slice(0, 5) : '—') +
+    row('Saves to the sheet', err ? '<span class="tag t-bad">' + err + ' need attention</span>' : wait ? '<span class="tag t-warn">' + wait + ' waiting</span>' : '<span class="tag t-ok">All saved</span>') +
+    row('Problems, last 24 h', bad ? '<span class="tag t-warn">' + bad + ' of ' + calls.length + ' calls</span>' : calls.length + (calls.length === 1 ? ' call' : ' calls') + ', all fine') +
+    row('Products', S.products ? S.products.length.toLocaleString('en-IN') : '—') +
+    row('Version', 'Entry ' + VERSION + (S.serverVer ? ' · sheet script v' + String(S.serverVer).replace(/^v/, '') : ''));
+}
+function apExtraActs() { return '<button class="b" type="button" id="apReport">Open sync report</button>'; }
+document.addEventListener('click', e => { if (e.target.closest('#apReport')) { apToggle(false); showTab('set'); const a = document.querySelector('[data-ob="report"]'); setTimeout(() => { const h = [...document.querySelectorAll('#t-set h2')].find(x => /sync report/i.test(x.textContent)); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); } });
+
+/* ───────── Install as an app (PWA) + sync panel (click the status pill at the top) ───────── */
+const PWA = { prompt: null, installed: false };
+(function () {
+  if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register(PWA_SW, { scope: PWA_SCOPE }).catch(() => {});
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); PWA.prompt = e; apRender(); });
+  window.addEventListener('appinstalled', () => { PWA.prompt = null; PWA.installed = true; apRender(); });
+})();
+const apIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const apStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function apInstallHTML() {
+  if (apStandalone()) return '<div class="ap-row"><span class="tag t-ok">✓ Installed</span><span class="small">You are using the app.</span></div>';
+  if (PWA.installed) return '<div class="ap-row"><span class="tag t-ok">✓ Installed</span><span class="small">Open it from the home screen / start menu.</span></div>';
+  if (PWA.prompt) return '<button class="b p" id="apInstall" type="button">Install ' + PWA_NAME + ' as an app</button><p class="small muted">Adds it to the home screen / start menu; it opens in its own window, like an app.</p>';
+  if (apIOS()) return '<p class="small"><b>iPhone / iPad:</b> open this page in <b>Safari</b> → tap <b>Share</b> (square with an arrow) → <b>Add to Home Screen</b> → <b>Add</b>.</p>';
+  return '<p class="small"><b>Android (Chrome):</b> menu <b>⋮</b> → <b>Install app</b> (or <b>Add to Home screen</b>).<br><b>Computer (Chrome / Edge):</b> the install icon at the right end of the address bar, or menu → <b>Install</b>.</p>';
+}
+function apRender() {
+  const p = document.getElementById('apPanel'); if (!p || p.hidden) return;
+  p.innerHTML = '<div class="ap-h">Sync</div>' + apSyncHTML() +
+    '<div class="ap-acts"><button class="b" id="apRefresh" type="button">Refresh now</button>' + (typeof apExtraActs === 'function' ? apExtraActs() : '') + '</div>' +
+    '<div class="ap-h" style="margin-top:14px">Install as an app</div>' + apInstallHTML();
+}
+function apToggle(force) {
+  let p = document.getElementById('apPanel');
+  if (!p) { p = document.createElement('div'); p.id = 'apPanel'; p.className = 'ap-panel card'; p.hidden = true; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Sync and install'); document.body.appendChild(p); }
+  const open = force != null ? force : p.hidden;
+  p.hidden = !open;
+  const pill = document.getElementById(PWA_PILL);
+  if (pill) pill.setAttribute('aria-expanded', String(open));
+  if (open) {
+    apRender();
+    const r = pill ? pill.getBoundingClientRect() : { bottom: 70, right: innerWidth - 16 };
+    p.style.top = Math.round(r.bottom + 8) + 'px';
+    p.style.right = Math.max(8, Math.round(innerWidth - r.right)) + 'px';
+  }
+}
+document.addEventListener('click', async e => {
+  const pill = e.target.closest('#' + PWA_PILL);
+  if (pill) { apToggle(); return; }
+  const p = document.getElementById('apPanel');
+  if (!p || p.hidden) return;
+  if (e.target.closest('#apInstall')) { const ev = PWA.prompt; if (!ev) return; ev.prompt(); try { const c = await ev.userChoice; if (c && c.outcome === 'accepted') PWA.installed = true; } catch (x) {} PWA.prompt = null; apRender(); return; }
+  if (e.target.closest('#apRefresh')) { const b = document.getElementById('refresh'); if (b) b.click(); setTimeout(apRender, 1500); return; }
+  if (!e.target.closest('#apPanel')) apToggle(false);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') apToggle(false); });
 </script>
 <script>
 /* ───────── Date fields (DD-MM-YYYY) ─────────

@@ -6,6 +6,13 @@
 <meta charset="utf-8">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f6a73">
+<link rel="apple-touch-icon" href="icons/dash-apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="IMS Stock">
 <title>IMS Stock Dashboard</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Crect x='1' y='1' width='28' height='28' rx='7' fill='%230f6a73'/%3E%3Cg stroke='%23e3a613' stroke-width='1.6'%3E%3Cpath d='M10 6v18M15 6v18M20 6v18M6 10h18M6 15h18M6 20h18'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -353,12 +360,12 @@ input,select,textarea{font-weight:500}
 :root[data-theme="light"]{color-scheme:only light}
 :root[data-theme="dark"]{color-scheme:only dark}
 /* ===== Look v3: colour themes (Settings → Colour). Teal is the default; Violet. Each has light + dark. ===== */
-:root{--bg:#ffffff;--card:#ffffff;--ink:#0b191d;--muted:#4a6461;--line:#bfe0dc;--line2:#dcefec;--brand:#1f8a83;--brand-ink:#ffffff;--soft:#dff3f0;--bar:#2A9D95;--bar2:#9fd6d0;--tape:#1f8a83;--side:#ffffff;--side-ink:#12302d;--side-muted:#2f4f4b;--side-hi:#e6f5f3;--side-mesh:transparent;--page-mesh:rgba(42,157,149,.05);--page-glow:rgba(255,255,255,0);--shadow:0 1px 0 rgba(11,42,46,.04),0 6px 18px -8px rgba(11,60,56,.16);--v-side-bg:#ffffff;--v-side-border:1.5px solid #bfe0dc;--v-head:#17766f;--v-sub:#173c39;--v-sh:#17766f;--v-on:linear-gradient(100deg,#0b3b37,#14665f);--v-on-shadow:0 4px 12px -4px rgba(11,59,55,.55);--v-foot:#2f4f4b;--v-link:#17766f;--v-logo:#2A9D95;--v-logo-line:#e3a613;--v-gate:radial-gradient(900px 600px at 80% 110%,rgba(227,166,19,.30),transparent 60%),radial-gradient(700px 500px at 10% -10%,rgba(94,231,215,.30),transparent 60%),linear-gradient(135deg,#0b3b37 0%,#14665f 50%,#1f8a83 100%);}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#06110f;--card:#0d1f1d;--ink:#eaf6f4;--muted:#9cbab6;--line:#1f4a45;--line2:#173a36;--brand:#3fbfb5;--brand-ink:#ffffff;--soft:#123c38;--bar:#3fbfb5;--bar2:#1d5c57;--tape:#f3c969;--side:#0d1f1d;--side-ink:#e4f4f2;--side-muted:#cfe9e5;--side-hi:rgba(63,191,181,.18);--side-mesh:transparent;--page-mesh:rgba(63,191,181,.06);--page-glow:rgba(63,191,181,.12);--shadow:0 0 0 1px rgba(255,255,255,.02),0 10px 24px -10px rgba(0,0,0,.7);--v-side-bg:linear-gradient(165deg,#031010 0%,#0b2e2b 60%,#16645c 100%);--v-side-border:0;--v-head:#8fe0d7;--v-sub:rgba(255,255,255,.93);--v-sh:#f3c969;--v-on:linear-gradient(100deg,#1f8a83,#3fbfb5);--v-on-shadow:0 4px 14px -4px rgba(63,191,181,.5);--v-foot:rgba(255,255,255,.85);--v-link:#ffffff;--v-logo:#2A9D95;--v-logo-line:#e3a613;--v-gate:radial-gradient(900px 600px at 80% 110%,rgba(227,166,19,.30),transparent 60%),radial-gradient(700px 500px at 10% -10%,rgba(94,231,215,.30),transparent 60%),linear-gradient(135deg,#0b3b37 0%,#14665f 50%,#1f8a83 100%);}}
-:root[data-theme="dark"]{--bg:#06110f;--card:#0d1f1d;--ink:#eaf6f4;--muted:#9cbab6;--line:#1f4a45;--line2:#173a36;--brand:#3fbfb5;--brand-ink:#ffffff;--soft:#123c38;--bar:#3fbfb5;--bar2:#1d5c57;--tape:#f3c969;--side:#0d1f1d;--side-ink:#e4f4f2;--side-muted:#cfe9e5;--side-hi:rgba(63,191,181,.18);--side-mesh:transparent;--page-mesh:rgba(63,191,181,.06);--page-glow:rgba(63,191,181,.12);--shadow:0 0 0 1px rgba(255,255,255,.02),0 10px 24px -10px rgba(0,0,0,.7);--v-side-bg:linear-gradient(165deg,#031010 0%,#0b2e2b 60%,#16645c 100%);--v-side-border:0;--v-head:#8fe0d7;--v-sub:rgba(255,255,255,.93);--v-sh:#f3c969;--v-on:linear-gradient(100deg,#1f8a83,#3fbfb5);--v-on-shadow:0 4px 14px -4px rgba(63,191,181,.5);--v-foot:rgba(255,255,255,.85);--v-link:#ffffff;--v-logo:#2A9D95;--v-logo-line:#e3a613;--v-gate:radial-gradient(900px 600px at 80% 110%,rgba(227,166,19,.30),transparent 60%),radial-gradient(700px 500px at 10% -10%,rgba(94,231,215,.30),transparent 60%),linear-gradient(135deg,#0b3b37 0%,#14665f 50%,#1f8a83 100%);}
-:root[data-colour="violet"]{--bg:#ffffff;--card:#ffffff;--ink:#17112f;--muted:#4f4775;--line:#d3c6fb;--line2:#e6defd;--brand:#5b2be0;--brand-ink:#ffffff;--soft:#ece5ff;--bar:#6a3cf0;--bar2:#bba8f8;--tape:#5b2be0;--side:#ffffff;--side-ink:#24184f;--side-muted:#3d3170;--side-hi:#f1ecff;--side-mesh:transparent;--page-mesh:rgba(91,43,224,.05);--page-glow:rgba(255,255,255,0);--shadow:0 1px 0 rgba(60,20,170,.04),0 6px 18px -8px rgba(60,20,170,.18);--v-side-bg:#ffffff;--v-side-border:1.5px solid #d3c6fb;--v-head:#4a1fd6;--v-sub:#2e2360;--v-sh:#5b2be0;--v-on:linear-gradient(100deg,#2b0ca6,#4a1fd6);--v-on-shadow:0 4px 12px -4px rgba(43,12,166,.55);--v-foot:#3d3170;--v-link:#5b2be0;--v-logo:#6a35ea;--v-logo-line:#5ee7ff;--v-gate:radial-gradient(900px 600px at 80% 110%,rgba(226,75,216,.55),transparent 60%),radial-gradient(700px 500px at 10% -10%,rgba(34,197,232,.35),transparent 60%),linear-gradient(135deg,#3a10c4 0%,#5a24e0 50%,#7b3cf0 100%);}
-@media (prefers-color-scheme: dark){:root[data-colour="violet"]:not([data-theme="light"]){--bg:#0d0821;--card:#171033;--ink:#f2eeff;--muted:#aaa0d0;--line:#3a2c7a;--line2:#2a1f5c;--brand:#7d5cff;--brand-ink:#ffffff;--soft:#2a1b66;--bar:#7d5cff;--bar2:#3d2a8f;--tape:#22d3ee;--side:#171033;--side-ink:#ece6ff;--side-muted:#d6ccff;--side-hi:rgba(125,92,255,.22);--side-mesh:transparent;--page-mesh:rgba(125,92,255,.07);--page-glow:rgba(125,92,255,.14);--shadow:0 0 0 1px rgba(255,255,255,.02),0 10px 24px -10px rgba(0,0,0,.7);--v-side-bg:linear-gradient(165deg,#0c0628 0%,#1d0f5c 60%,#3a1a9e 100%);--v-side-border:0;--v-head:#c4b2ff;--v-sub:rgba(255,255,255,.93);--v-sh:#9fe6ff;--v-on:linear-gradient(100deg,#5b2be0,#8a4dff);--v-on-shadow:0 4px 14px -4px rgba(138,77,255,.6);--v-foot:rgba(255,255,255,.85);--v-link:#ffffff;--v-logo:#6a35ea;--v-logo-line:#5ee7ff;--v-gate:radial-gradient(900px 600px at 80% 110%,rgba(226,75,216,.55),transparent 60%),radial-gradient(700px 500px at 10% -10%,rgba(34,197,232,.35),transparent 60%),linear-gradient(135deg,#3a10c4 0%,#5a24e0 50%,#7b3cf0 100%);}}
-:root[data-colour="violet"][data-theme="dark"]{--bg:#0d0821;--card:#171033;--ink:#f2eeff;--muted:#aaa0d0;--line:#3a2c7a;--line2:#2a1f5c;--brand:#7d5cff;--brand-ink:#ffffff;--soft:#2a1b66;--bar:#7d5cff;--bar2:#3d2a8f;--tape:#22d3ee;--side:#171033;--side-ink:#ece6ff;--side-muted:#d6ccff;--side-hi:rgba(125,92,255,.22);--side-mesh:transparent;--page-mesh:rgba(125,92,255,.07);--page-glow:rgba(125,92,255,.14);--shadow:0 0 0 1px rgba(255,255,255,.02),0 10px 24px -10px rgba(0,0,0,.7);--v-side-bg:linear-gradient(165deg,#0c0628 0%,#1d0f5c 60%,#3a1a9e 100%);--v-side-border:0;--v-head:#c4b2ff;--v-sub:rgba(255,255,255,.93);--v-sh:#9fe6ff;--v-on:linear-gradient(100deg,#5b2be0,#8a4dff);--v-on-shadow:0 4px 14px -4px rgba(138,77,255,.6);--v-foot:rgba(255,255,255,.85);--v-link:#ffffff;--v-logo:#6a35ea;--v-logo-line:#5ee7ff;--v-gate:radial-gradient(900px 600px at 80% 110%,rgba(226,75,216,.55),transparent 60%),radial-gradient(700px 500px at 10% -10%,rgba(34,197,232,.35),transparent 60%),linear-gradient(135deg,#3a10c4 0%,#5a24e0 50%,#7b3cf0 100%);}
+:root{--bg:#ffffff;--card:#ffffff;--ink:#0b191d;--muted:#4a6461;--line:#bfe0dc;--line2:#dcefec;--brand:#1f8a83;--brand-ink:#ffffff;--soft:#dff3f0;--bar:#2A9D95;--bar2:#9fd6d0;--tape:#1f8a83;--side:#ffffff;--side-ink:#12302d;--side-muted:#2f4f4b;--side-hi:#e6f5f3;--side-mesh:transparent;--page-mesh:rgba(42,157,149,.05);--page-glow:rgba(255,255,255,0);--shadow:0 1px 0 rgba(11,42,46,.04),0 6px 18px -8px rgba(11,60,56,.16);--v-side-bg:#ffffff;--v-side-border:1.5px solid #bfe0dc;--v-head:#17766f;--v-sub:#173c39;--v-sh:#17766f;--v-on:linear-gradient(100deg,#0b3b37 0%,#167a72 70%,#24968e 100%);--v-on-shadow:0 4px 12px -4px rgba(11,59,55,.55);--v-foot:#2f4f4b;--v-link:#17766f;--v-logo:#2A9D95;--v-logo-line:#e3a613;--v-gate:radial-gradient(900px 600px at 80% 110%,rgba(227,166,19,.30),transparent 60%),radial-gradient(700px 500px at 10% -10%,rgba(94,231,215,.30),transparent 60%),linear-gradient(135deg,#0b3b37 0%,#14665f 50%,#1f8a83 100%);}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#06110f;--card:#0d1f1d;--ink:#eaf6f4;--muted:#9cbab6;--line:#1f4a45;--line2:#173a36;--brand:#3fbfb5;--brand-ink:#ffffff;--soft:#123c38;--bar:#3fbfb5;--bar2:#1d5c57;--tape:#f3c969;--side:#0d1f1d;--side-ink:#e4f4f2;--side-muted:#cfe9e5;--side-hi:rgba(63,191,181,.18);--side-mesh:transparent;--page-mesh:rgba(63,191,181,.06);--page-glow:rgba(63,191,181,.12);--shadow:0 0 0 1px rgba(255,255,255,.02),0 10px 24px -10px rgba(0,0,0,.7);--v-side-bg:linear-gradient(165deg,#031010 0%,#0b2e2b 60%,#16645c 100%);--v-side-border:0;--v-head:#8fe0d7;--v-sub:rgba(255,255,255,.93);--v-sh:#f3c969;--v-on:linear-gradient(100deg,#0f5a54 0%,#239b92 70%,#46c7bd 100%);--v-on-shadow:0 4px 14px -4px rgba(63,191,181,.5);--v-foot:rgba(255,255,255,.85);--v-link:#ffffff;--v-logo:#2A9D95;--v-logo-line:#e3a613;--v-gate:radial-gradient(900px 600px at 80% 110%,rgba(227,166,19,.30),transparent 60%),radial-gradient(700px 500px at 10% -10%,rgba(94,231,215,.30),transparent 60%),linear-gradient(135deg,#0b3b37 0%,#14665f 50%,#1f8a83 100%);}}
+:root[data-theme="dark"]{--bg:#06110f;--card:#0d1f1d;--ink:#eaf6f4;--muted:#9cbab6;--line:#1f4a45;--line2:#173a36;--brand:#3fbfb5;--brand-ink:#ffffff;--soft:#123c38;--bar:#3fbfb5;--bar2:#1d5c57;--tape:#f3c969;--side:#0d1f1d;--side-ink:#e4f4f2;--side-muted:#cfe9e5;--side-hi:rgba(63,191,181,.18);--side-mesh:transparent;--page-mesh:rgba(63,191,181,.06);--page-glow:rgba(63,191,181,.12);--shadow:0 0 0 1px rgba(255,255,255,.02),0 10px 24px -10px rgba(0,0,0,.7);--v-side-bg:linear-gradient(165deg,#031010 0%,#0b2e2b 60%,#16645c 100%);--v-side-border:0;--v-head:#8fe0d7;--v-sub:rgba(255,255,255,.93);--v-sh:#f3c969;--v-on:linear-gradient(100deg,#0f5a54 0%,#239b92 70%,#46c7bd 100%);--v-on-shadow:0 4px 14px -4px rgba(63,191,181,.5);--v-foot:rgba(255,255,255,.85);--v-link:#ffffff;--v-logo:#2A9D95;--v-logo-line:#e3a613;--v-gate:radial-gradient(900px 600px at 80% 110%,rgba(227,166,19,.30),transparent 60%),radial-gradient(700px 500px at 10% -10%,rgba(94,231,215,.30),transparent 60%),linear-gradient(135deg,#0b3b37 0%,#14665f 50%,#1f8a83 100%);}
+:root[data-colour="violet"]{--bg:#ffffff;--card:#ffffff;--ink:#17112f;--muted:#4f4775;--line:#d3c6fb;--line2:#e6defd;--brand:#5b2be0;--brand-ink:#ffffff;--soft:#ece5ff;--bar:#6a3cf0;--bar2:#bba8f8;--tape:#5b2be0;--side:#ffffff;--side-ink:#24184f;--side-muted:#3d3170;--side-hi:#f1ecff;--side-mesh:transparent;--page-mesh:rgba(91,43,224,.05);--page-glow:rgba(255,255,255,0);--shadow:0 1px 0 rgba(60,20,170,.04),0 6px 18px -8px rgba(60,20,170,.18);--v-side-bg:#ffffff;--v-side-border:1.5px solid #d3c6fb;--v-head:#4a1fd6;--v-sub:#2e2360;--v-sh:#5b2be0;--v-on:linear-gradient(100deg,#2b0ca6 0%,#4f22dc 70%,#7442f0 100%);--v-on-shadow:0 4px 12px -4px rgba(43,12,166,.55);--v-foot:#3d3170;--v-link:#5b2be0;--v-logo:#6a35ea;--v-logo-line:#5ee7ff;--v-gate:radial-gradient(900px 600px at 80% 110%,rgba(226,75,216,.55),transparent 60%),radial-gradient(700px 500px at 10% -10%,rgba(34,197,232,.35),transparent 60%),linear-gradient(135deg,#3a10c4 0%,#5a24e0 50%,#7b3cf0 100%);}
+@media (prefers-color-scheme: dark){:root[data-colour="violet"]:not([data-theme="light"]){--bg:#0d0821;--card:#171033;--ink:#f2eeff;--muted:#aaa0d0;--line:#3a2c7a;--line2:#2a1f5c;--brand:#7d5cff;--brand-ink:#ffffff;--soft:#2a1b66;--bar:#7d5cff;--bar2:#3d2a8f;--tape:#22d3ee;--side:#171033;--side-ink:#ece6ff;--side-muted:#d6ccff;--side-hi:rgba(125,92,255,.22);--side-mesh:transparent;--page-mesh:rgba(125,92,255,.07);--page-glow:rgba(125,92,255,.14);--shadow:0 0 0 1px rgba(255,255,255,.02),0 10px 24px -10px rgba(0,0,0,.7);--v-side-bg:linear-gradient(165deg,#0c0628 0%,#1d0f5c 60%,#3a1a9e 100%);--v-side-border:0;--v-head:#c4b2ff;--v-sub:rgba(255,255,255,.93);--v-sh:#9fe6ff;--v-on:linear-gradient(100deg,#3d17c4 0%,#6a3cf0 70%,#9459ff 100%);--v-on-shadow:0 4px 14px -4px rgba(138,77,255,.6);--v-foot:rgba(255,255,255,.85);--v-link:#ffffff;--v-logo:#6a35ea;--v-logo-line:#5ee7ff;--v-gate:radial-gradient(900px 600px at 80% 110%,rgba(226,75,216,.55),transparent 60%),radial-gradient(700px 500px at 10% -10%,rgba(34,197,232,.35),transparent 60%),linear-gradient(135deg,#3a10c4 0%,#5a24e0 50%,#7b3cf0 100%);}}
+:root[data-colour="violet"][data-theme="dark"]{--bg:#0d0821;--card:#171033;--ink:#f2eeff;--muted:#aaa0d0;--line:#3a2c7a;--line2:#2a1f5c;--brand:#7d5cff;--brand-ink:#ffffff;--soft:#2a1b66;--bar:#7d5cff;--bar2:#3d2a8f;--tape:#22d3ee;--side:#171033;--side-ink:#ece6ff;--side-muted:#d6ccff;--side-hi:rgba(125,92,255,.22);--side-mesh:transparent;--page-mesh:rgba(125,92,255,.07);--page-glow:rgba(125,92,255,.14);--shadow:0 0 0 1px rgba(255,255,255,.02),0 10px 24px -10px rgba(0,0,0,.7);--v-side-bg:linear-gradient(165deg,#0c0628 0%,#1d0f5c 60%,#3a1a9e 100%);--v-side-border:0;--v-head:#c4b2ff;--v-sub:rgba(255,255,255,.93);--v-sh:#9fe6ff;--v-on:linear-gradient(100deg,#3d17c4 0%,#6a3cf0 70%,#9459ff 100%);--v-on-shadow:0 4px 14px -4px rgba(138,77,255,.6);--v-foot:rgba(255,255,255,.85);--v-link:#ffffff;--v-logo:#6a35ea;--v-logo-line:#5ee7ff;--v-gate:radial-gradient(900px 600px at 80% 110%,rgba(226,75,216,.55),transparent 60%),radial-gradient(700px 500px at 10% -10%,rgba(34,197,232,.35),transparent 60%),linear-gradient(135deg,#3a10c4 0%,#5a24e0 50%,#7b3cf0 100%);}
 #side{background:var(--v-side-bg) !important;border-right:var(--v-side-border);color:var(--side-ink)}
 .snav a{font-weight:600;color:var(--side-ink)}
 .snav a:hover{background:var(--side-hi)}
@@ -387,6 +394,16 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
 #refresh.spin svg{animation:imsSpin .9s linear infinite}
 #refresh.spin{color:var(--brand)}
 @media (prefers-reduced-motion: reduce){#refresh.spin svg{animation-duration:2.4s}}
+/* status pill opens the Sync / Install panel */
+#asOf,#conn{cursor:pointer}
+#asOf:hover,#conn:hover{filter:brightness(.97);box-shadow:0 0 0 2px var(--line)}
+.ap-panel{position:fixed;z-index:60;width:min(380px,calc(100vw - 16px));padding:14px 16px;box-shadow:0 18px 40px -12px rgba(0,0,0,.35)}
+.ap-panel .ap-h{font-weight:800;color:var(--v-head,var(--brand));font-size:14px;margin-bottom:6px}
+.ap-panel .ap-row{display:flex;gap:8px;align-items:baseline;justify-content:space-between;padding:3px 0;font-size:13.5px;border-bottom:1px dashed var(--line2,var(--line))}
+.ap-panel .ap-row:last-of-type{border-bottom:0}
+.ap-panel .ap-row b{font-weight:600}
+.ap-panel .ap-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ap-panel p{margin:6px 0 0}
 </style>
 </head>
 <body>
@@ -473,7 +490,7 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
     <button class="iconbtn mburger" id="mburger" aria-label="Open menu"><svg width="20" height="20"><use href="#i-burger"/></svg></button>
     <div><h1 id="pageTitle">Dashboard</h1><p id="pageSub"></p></div>
     <span class="sp"></span>
-    <span class="pill" id="asOf"></span>
+    <span class="pill" id="asOf" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false" title="Sync details and install as an app"></span>
     <button class="b" id="newData" hidden title="Newer figures were loaded from the sheet">Newer data · show</button>
     <button class="iconbtn" id="refresh" title="Load the latest figures from the sheet" aria-label="Refresh"><svg width="18" height="18" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4.4L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.6 4.4L20 16"/><path d="M20 20.5V16h-4.5"/></g></svg></button>
     <button class="iconbtn" id="themeBtn" title="Theme" aria-label="Change theme"><svg width="18" height="18"><use id="themeIcon" href="#i-auto"/></svg></button>
@@ -503,7 +520,7 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
 <script>
 'use strict';
 /* ───────── shell: login, loading the data, theme ───────── */
-const VERSION = 'v1.3.3', SHEET_SCRIPT = 'v2.3.1', ENTRY_URL = 'entry/';
+const VERSION = 'v1.4.0', SHEET_SCRIPT = 'v2.3.1', ENTRY_URL = 'entry/';
 const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwpYrxJhyc5gOd1ZABq3x0vYQdpmr2aixqcKCV8Sjv9Jo3IAdGboRMpHbW9_sSlA1aw/exec';   // new sheet (06-11-2026)
 // the old sheet's address, if a browser still has it saved, is dropped so it uses the new sheet
 try { if (localStorage.getItem('ims.url') === 'https://script.google.com/macros/s/AKfycbws7kmv6v4aR-UvP22BTQS7DtoMMFbrv4aKdbseCPuthXisC3wI7e9U-SOWMU_uDng/exec') localStorage.removeItem('ims.url'); } catch (e) {}
@@ -807,6 +824,67 @@ async function startShell() {
   if (c && c.raw && c.role === SH.role) { SH.fullAt = c.fullAt || 0; SH.checkedAt = 0; openWith(c.raw, false); }
   else loadFull();
 }
+
+const PWA_SW = 'sw.js', PWA_SCOPE = './', PWA_PILL = 'asOf', PWA_NAME = 'IMS Stock Dashboard';
+const apEsc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function apSyncHTML() {
+  const raw = SH.raw || {}, row = (k, v) => '<div class="ap-row"><span class="muted">' + k + '</span><b>' + v + '</b></div>';
+  const pill = document.getElementById('asOf'), base = (pill && pill.dataset.base) || '—';
+  const st = pill && pill.dataset.st;
+  return row('Data', apEsc(base)) +
+    row('Last checked', SH.checkedAt ? hm(SH.checkedAt) + ' (every minute)' : '—') +
+    row('Connection', !navigator.onLine ? '<span class="tag t-bad">Offline</span>' : st === 'off' ? '<span class="tag t-warn">Sheet not reachable</span>' : st === 'busy' ? 'Checking…' : '<span class="tag t-ok">Connected</span>') +
+    row('Products', raw.products ? raw.products.length.toLocaleString('en-IN') : '—') +
+    row('Signed in as', apEsc(SH.name || '—') + (SH.role ? ' · ' + apEsc(SH.role) : '')) +
+    row('Version', 'Dashboard ' + VERSION);
+}
+
+/* ───────── Install as an app (PWA) + sync panel (click the status pill at the top) ───────── */
+const PWA = { prompt: null, installed: false };
+(function () {
+  if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register(PWA_SW, { scope: PWA_SCOPE }).catch(() => {});
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); PWA.prompt = e; apRender(); });
+  window.addEventListener('appinstalled', () => { PWA.prompt = null; PWA.installed = true; apRender(); });
+})();
+const apIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const apStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function apInstallHTML() {
+  if (apStandalone()) return '<div class="ap-row"><span class="tag t-ok">✓ Installed</span><span class="small">You are using the app.</span></div>';
+  if (PWA.installed) return '<div class="ap-row"><span class="tag t-ok">✓ Installed</span><span class="small">Open it from the home screen / start menu.</span></div>';
+  if (PWA.prompt) return '<button class="b p" id="apInstall" type="button">Install ' + PWA_NAME + ' as an app</button><p class="small muted">Adds it to the home screen / start menu; it opens in its own window, like an app.</p>';
+  if (apIOS()) return '<p class="small"><b>iPhone / iPad:</b> open this page in <b>Safari</b> → tap <b>Share</b> (square with an arrow) → <b>Add to Home Screen</b> → <b>Add</b>.</p>';
+  return '<p class="small"><b>Android (Chrome):</b> menu <b>⋮</b> → <b>Install app</b> (or <b>Add to Home screen</b>).<br><b>Computer (Chrome / Edge):</b> the install icon at the right end of the address bar, or menu → <b>Install</b>.</p>';
+}
+function apRender() {
+  const p = document.getElementById('apPanel'); if (!p || p.hidden) return;
+  p.innerHTML = '<div class="ap-h">Sync</div>' + apSyncHTML() +
+    '<div class="ap-acts"><button class="b" id="apRefresh" type="button">Refresh now</button>' + (typeof apExtraActs === 'function' ? apExtraActs() : '') + '</div>' +
+    '<div class="ap-h" style="margin-top:14px">Install as an app</div>' + apInstallHTML();
+}
+function apToggle(force) {
+  let p = document.getElementById('apPanel');
+  if (!p) { p = document.createElement('div'); p.id = 'apPanel'; p.className = 'ap-panel card'; p.hidden = true; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Sync and install'); document.body.appendChild(p); }
+  const open = force != null ? force : p.hidden;
+  p.hidden = !open;
+  const pill = document.getElementById(PWA_PILL);
+  if (pill) pill.setAttribute('aria-expanded', String(open));
+  if (open) {
+    apRender();
+    const r = pill ? pill.getBoundingClientRect() : { bottom: 70, right: innerWidth - 16 };
+    p.style.top = Math.round(r.bottom + 8) + 'px';
+    p.style.right = Math.max(8, Math.round(innerWidth - r.right)) + 'px';
+  }
+}
+document.addEventListener('click', async e => {
+  const pill = e.target.closest('#' + PWA_PILL);
+  if (pill) { apToggle(); return; }
+  const p = document.getElementById('apPanel');
+  if (!p || p.hidden) return;
+  if (e.target.closest('#apInstall')) { const ev = PWA.prompt; if (!ev) return; ev.prompt(); try { const c = await ev.userChoice; if (c && c.outcome === 'accepted') PWA.installed = true; } catch (x) {} PWA.prompt = null; apRender(); return; }
+  if (e.target.closest('#apRefresh')) { const b = document.getElementById('refresh'); if (b) b.click(); setTimeout(apRender, 1500); return; }
+  if (!e.target.closest('#apPanel')) apToggle(false);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') apToggle(false); });
 </script>
 
 <script>
