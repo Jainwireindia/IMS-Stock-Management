@@ -162,6 +162,11 @@ select.short{border-color:var(--bad);box-shadow:inset 0 -3px 0 var(--bad)}
 .sctab .plus{color:var(--ok);font-weight:600}.sctab .minus{color:var(--bad);font-weight:600}
 .sctab tr.done td{opacity:.6}
 .sctab input.q{width:100px}
+.sctab button.lnk{background:none;border:0;padding:0;cursor:pointer;font:inherit;color:inherit;text-align:inherit}
+.sctab button.lnk:hover{text-decoration:underline}
+.sctab tr.scdrow td{background:var(--soft,rgba(0,0,0,.03));padding:8px 12px}
+.scdet .scent{display:flex;gap:8px;align-items:center;padding:2px 0;font-size:13px}
+ul.scwhy{margin:4px 0 0 18px;padding:0;font-size:12.5px} ul.scwhy li{margin:2px 0}
 .scgrp{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px}
 #t-count .card{margin-bottom:12px}
 .cpcard h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 4px}
@@ -632,11 +637,13 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
       <div class="row" style="align-items:flex-end;gap:12px;flex-wrap:wrap">
         <label>Godown<br><span class="seg" id="scLoc"><button data-l="WH">WH</button><button data-l="BB2">BB2</button><button data-l="BB1">BB1</button></span></label>
         <label>Count date<br><input id="scDate" inputmode="numeric" placeholder="DD-MM-YYYY" style="width:130px"></label>
+        <label>Count time<br><input id="scTime" placeholder="e.g. 12.30 pm" style="width:110px"></label>
         <label>Category<br><select id="scCat"></select></label>
         <label>Search<br><input id="scQ" placeholder="Product name" style="width:200px"></label>
-        <label>Show<br><select id="scShow"><option value="all">All items</option><option value="stock">Items with stock here</option><option value="counted">Only counted</option><option value="left">Not counted yet</option></select></label>
+        <label>Show<br><select id="scShow"><option value="all">All items</option><option value="stock">Items with stock here</option><option value="counted">Only counted</option><option value="left">Not counted yet</option><option value="diff">Only differences</option><option value="day">Items with entries that day</option></select></label>
       </div>
-      <p class="muted small" style="margin:10px 0 0">Type what is physically in the godown. Leave an item empty if it was not counted; type 0 if there is none. The tool stock is taken when you type, and the count is kept on this device until you press <b>Save count</b>, so you can count over several visits.</p>
+      <p class="muted small" style="margin:10px 0 0">Type what is physically in the godown. Leave an item empty if it was not counted; type 0 if there is none. <b>Stock at count</b> = the sheet's stock at the start of the count date + that day's entries you tick as made before the count (open <b>That day</b>). For a difference, <b>Correction · why</b> shows the correction entry and any entry that would explain it (time, date, godown or name mix-up). The count is kept on this device until you press <b>Save count</b>.</p>
+      <div class="small" id="scBook" style="margin-top:8px"></div>
     </div>
     <div class="card"><div id="scRows"></div></div>
     <div class="card" id="scFoot">
@@ -662,12 +669,12 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
     <div class="card" id="scAct">
       <div class="row" style="align-items:center;gap:10px;flex-wrap:wrap">
         <span id="scSel" class="small"></span><span class="sp"></span>
-        <label>Correction date <input id="scCDate" inputmode="numeric" placeholder="DD-MM-YYYY" style="width:130px"></label>
+        <label>Correction date <input id="scCDate" inputmode="numeric" placeholder="count date" title="Leave empty: each correction is dated on its count date" style="width:130px"></label>
         <button class="b" id="scIgnore">Ignore selected</button>
         <button class="b" id="scReopen">Reopen selected</button>
         <button class="b p" id="scCorrect">Make correction</button>
       </div>
-      <p class="muted small" style="margin:8px 0 0"><b>Make correction</b> saves one <b>Stock correction</b> row per item: into STOCK IN when the godown has more than the tool, into STOCK OUT when it has less. Then copy them to the original sheet from <b>Copy to original sheet</b>. <b>Ignore</b> keeps the count but makes no correction.</p>
+      <p class="muted small" style="margin:8px 0 0"><b>Make correction</b> saves one <b>Stock correction</b> row per item: into STOCK IN when the godown has more than the tool, into STOCK OUT when it has less, dated on its count date (or the correction date if you type one). Check <b>Why</b> first: fix a wrong entry instead where one explains the difference. Then copy them to the original sheet from <b>Copy to original sheet</b>. <b>Ignore</b> keeps the count but makes no correction.</p>
     </div>
   </div>
 </section>
@@ -746,8 +753,8 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
 
 <script>
 'use strict';
-const VERSION = 'v2.7.4';
-const SHEET_SCRIPT = 'v2.4.5';
+const VERSION = 'v2.7.5';
+const SHEET_SCRIPT = 'v2.5.0';
 const ORIG_URL = 'https://docs.google.com/spreadsheets/d/1chKSz8QzTCTq6rfvbCcpJd0CsdkzyLIh2w09PBX3nS4/edit';   // the original IMS sheet (MIS)
 const DASH_URL = '../';   // the IMS Stock Dashboard (same site, one folder up)
 const LOCS = ['WH', 'BB2', 'BB1'];
@@ -2183,6 +2190,7 @@ async function obSync() {
     if (j.finderAdded) OB.note = j.finderAdded + ' new name(s) added to the item finder';
     if (j.finderNote) OB.note = j.finderNote;
     obForget(OB.items.filter(i => i.state === 'done').map(i => i.cid));
+    if (OB.items.some(i => i.state === 'done')) { SC.book = {}; if (curTab === 'count' && SC.view === 'enter') setTimeout(() => scLoadBook(scDraft().date), 50); }   // stock count: get the stock again with the new rows
     OB.items = OB.items.filter(i => i.state !== 'done');
     OB.tries = 0; OB.lastErr = '';
   } catch (e) {
@@ -2437,27 +2445,121 @@ const lastSub = { entries: 'prod' };
 function groupOf(t) { return Object.keys(GROUPS).find(g => GROUPS[g].includes(t)) || null; }
 
 /* ───────── STOCK COUNT ─────────
-   Draft per godown on this device: { date, note, items: { norm(prod): { prod, phys, sys } } }.
+   Draft per godown on this device: { date, time, note, items: { norm(prod): { prod, phys } }, before: { 'IN4382': true } }.
+   Stock at count = stock at the start of the count date (from the sheet) + that day's entries ticked as before the count.
    Saved counts live in the STOCK COUNT tab of this tool's sheet (never in the original). */
-const SC = { view: 'enter', loc: 'WH', list: null, sel: new Set(), busy: false, init: false };
+const SC = { view: 'enter', loc: 'WH', list: null, sel: new Set(), busy: false, init: false, book: {}, bookBusy: {}, open: new Set() };
+const SC_L = { WH: 0, BB2: 1, BB1: 2 };
 function scDrafts() { try { return JSON.parse(localStorage.getItem('imsEntry.countDraft') || '{}'); } catch (e) { return {}; } }
 function scPut(d) { try { localStorage.setItem('imsEntry.countDraft', JSON.stringify(d)); } catch (e) {} }
-function scDraft() { const all = scDrafts(); return all[SC.loc] || (all[SC.loc] = { date: todayStr(), note: '', items: {} }); }
+function scDraft() { const all = scDrafts(), d = all[SC.loc] || (all[SC.loc] = { date: todayStr(), note: '', items: {} }); d.before = d.before || {}; return d; }
 function scSaveDraft(d) { const all = scDrafts(); all[SC.loc] = d; scPut(all); }
 const sgn = n => (n > 0 ? '+' : '') + fmtN(n);
+const scOkDate = s => /^\d{2}-\d{2}-\d{4}$/.test(s || '');
+const scDn = s => { const p = s.split('-'); return Date.UTC(+p[2], +p[1] - 1, +p[0]) / 864e5; };
+
+/* ── the stock book of a date (from the sheet script's countBook) ── */
+async function scLoadBook(date, force) {
+  if (!scOkDate(date) || !S.token) return;
+  if (SC.book[date] && !force) return;
+  if (SC.bookBusy[date]) return;
+  SC.bookBusy[date] = true; scBookLine();
+  try {
+    const j = await api('countBook', { date });
+    if (!j.ok) throw new Error(/unknown action/i.test(j.error || '') ? 'The sheet script is older than ' + SHEET_SCRIPT + ': paste the new Code.gs and deploy a new version. Until then the tool stock is today\'s stock, not the stock on the count date.' : j.error);
+    const b = { date, at: new Date(), start: new Map(), low: new Map(), idx: new Map() };
+    Object.keys(j.start || {}).forEach(p => b.start.set(norm(p), j.start[p]));
+    Object.keys(j.low || {}).forEach(p => b.low.set(norm(p), j.low[p]));
+    (j.near || []).forEach(r => {
+      const e = { dir: r[0], row: r[1], date: r[2], prod: r[3], q: r[4], loc: r[5], type: r[6], god: r[7], key: r[0] + r[1], s: r[0] === 'IN' ? r[4] : -r[4] };
+      const k = norm(e.prod); if (!b.idx.has(k)) b.idx.set(k, []); b.idx.get(k).push(e);
+    });
+    SC.book[date] = b; SC.bookErr = '';
+  } catch (e) { SC.bookErr = e.message === 'Failed to fetch' ? 'Could not reach the sheet script to get the stock on ' + date + '.' : e.message; }
+  finally { SC.bookBusy[date] = false; }
+  if (curTab === 'count') { if (SC.view === 'enter') scRenderRows(); else scRenderList(); }
+}
+function scBookLine() {
+  const el = $('scBook'); if (!el) return;
+  const d = scDraft(), b = SC.book[d.date], wait = OB.items.filter(i => i.state === 'waiting' || i.state === 'sending' || i.state === 'error').length;
+  let h = '';
+  if (!scOkDate(d.date)) h = '<span class="tag t-bad">Count date must be DD-MM-YYYY</span>';
+  else if (SC.bookBusy[d.date]) h = '<span class="tag t-info">Getting the stock on ' + esc(d.date) + ' from the sheet…</span>';
+  else if (b) h = 'Stock at the start of <b>' + esc(d.date) + '</b> from the sheet, got ' + pad(b.at.getHours()) + ':' + pad(b.at.getMinutes()) + ' · <a href="#" id="scBookRe">get again</a>';
+  else if (SC.bookErr) h = '<span class="tag t-bad">' + esc(SC.bookErr) + '</span> <a href="#" id="scBookRe">try again</a>';
+  if (wait) h += ' · <span class="tag t-warn">' + wait + ' save' + (wait === 1 ? '' : 's') + ' not in the sheet yet: not in these figures</span>';
+  el.innerHTML = h;
+}
+$('scBook').addEventListener('click', e => { if (e.target.id === 'scBookRe') { e.preventDefault(); scLoadBook(scDraft().date, true); } });
+
+/* ── one item's figures on the count date ── */
+function scCalc(prod, loc, date, before, b) {
+  b = b || SC.book[date];
+  const k = norm(prod), li = SC_L[loc];
+  if (!b) { const now = stockAt(prod, loc); return { ok: false, start: now, sys: now, day: [], near: [], dayIn: 0, dayOut: 0, end: now }; }
+  const all = b.idx.get(k) || [], day = all.filter(e => e.loc === loc && e.date === date);
+  const start = ((b.start.get(k) || [0, 0, 0])[li]) || 0;
+  const bef = day.filter(e => before[e.key]).reduce((a, e) => a + e.s, 0);
+  return { ok: true, start, sys: r3(start + bef), day, near: all.filter(e => e.loc === loc && e.date !== date), other: all.filter(e => e.loc !== loc),
+    dayIn: day.filter(e => e.s > 0).reduce((a, e) => a + e.s, 0), dayOut: -day.filter(e => e.s < 0).reduce((a, e) => a + e.s, 0), end: r3(start + day.reduce((a, e) => a + e.s, 0)) };
+}
+const scCore = n => norm(n).replace(/^wc\s+/, '').replace(/\s*lite$/, '').replace(/\s+/g, '');
+function scSiblings(prod) { const c = scCore(prod), k = norm(prod); return S.products.filter(p => scCore(p.p) === c && norm(p.p) !== k).map(p => p.p); }
+const scDesc = e => (e.s > 0 ? '+' : '−') + fmtN(e.q) + ' ' + esc(e.type || '?') + (e.god ? ' (' + esc(e.god) + ')' : '') + ' · ' + e.dir + ' row ' + e.row;
+const scEntry = (D, date) => D > 0 ? 'STOCK IN +' + fmtN(D) + ' · Stock Correction · ' + date : 'STOCK OUT ' + fmtN(-D) + ' · Stock correction · ' + date;
+// Possible reasons for a difference D = physical − stock at count. Each one is a single change that would make it match.
+function scWhy(prod, loc, date, D, before, c, counted, b) {
+  b = b || SC.book[date]; const out = [];
+  if (!b || !D) return out;
+  const eq = (x, y) => Math.abs(x - y) < 1e-6, t = scDn(date);
+  c.day.forEach(e => {
+    if (!before[e.key] && eq(e.s, D)) out.push('Matches if this was <b>before</b> the count: ' + scDesc(e));
+    if (before[e.key] && eq(-e.s, D)) out.push('Matches if this was <b>after</b> the count: ' + scDesc(e));
+  });
+  const un = c.day.filter(e => !before[e.key]), tk = c.day.filter(e => before[e.key]);
+  if (un.length > 1 && eq(un.reduce((a, e) => a + e.s, 0), D)) out.push('Matches if <b>all</b> that day\'s entries were before the count');
+  if (tk.length > 1 && eq(-tk.reduce((a, e) => a + e.s, 0), D)) out.push('Matches if <b>none</b> of that day\'s entries were before the count');
+  c.near.forEach(e => {
+    const dd = scDn(e.date);
+    if (dd > t && eq(e.s, D)) out.push('Matches if this entry dated ' + e.date + ' really happened before the count (wrong date?): ' + scDesc(e));
+    if (dd < t && eq(-e.s, D)) out.push('Matches if this entry dated ' + e.date + ' really happened after the count (wrong date?): ' + scDesc(e));
+  });
+  (c.other || []).forEach(e => { if (Math.abs(scDn(e.date) - t) <= 3 && eq(e.s, D)) out.push('Matches if this ' + esc(e.loc) + ' entry of ' + e.date + ' was really ' + esc(loc) + ' (wrong godown?): ' + scDesc(e)); });
+  scSiblings(prod).forEach(sp => {
+    (b.idx.get(norm(sp)) || []).forEach(e => { if (e.loc === loc && Math.abs(scDn(e.date) - t) <= 3 && eq(e.s, D)) out.push('Matches if this entry of <b>' + esc(sp) + '</b> (' + e.date + ') was really this item (name mix-up?): ' + scDesc(e)); });
+    const o = counted && counted.get(norm(sp)); if (o != null && eq(o, -D)) out.push('<b>' + esc(sp) + '</b> is off by the opposite (' + sgn(o) + '): an entry may be under the wrong name');
+  });
+  const lo = (b.low.get(norm(prod)) || [])[SC_L[loc]];
+  if (lo) out.push('Sheet stock went down to ' + fmtN(lo[0]) + ' on ' + lo[1] + ' (30 days before): an entry is missing or under another name');
+  else if (c.start < 0) out.push('Stock at the start of the day was below 0 (' + fmtN(c.start) + '): an entry is missing or under another name');
+  return [...new Set(out)].slice(0, 6);
+}
+function scDetail(prod, loc, date, before, c, D, hints, editable) {
+  let h = '<div class="scdet">';
+  h += '<div><b>' + esc(date) + ' entries of this item in ' + esc(loc) + '</b>' + (editable ? ' <span class="muted small">tick those made before the count</span>' : '') + '</div>';
+  h += c.day.length ? c.day.map(e => '<label class="scent"><input type="checkbox" data-scb="' + e.key + '"' + (before[e.key] ? ' checked' : '') + (editable ? '' : ' disabled') + '> ' + scDesc(e) + '</label>').join('') : '<div class="muted small">No entries that day.</div>';
+  const nr = c.near.slice().sort((a, b) => scDn(a.date) - scDn(b.date));
+  if (nr.length) h += '<div class="muted small" style="margin-top:6px">Days around it: ' + nr.map(e => e.date.slice(0, 5) + ' ' + scDesc(e)).join(' · ') + '</div>';
+  if (D != null && D !== 0) {
+    h += '<div style="margin-top:6px"><b>Possible reasons</b></div>' + (hints.length ? '<ul class="scwhy">' + hints.map(x => '<li>' + x + '</li>').join('') + '</ul>' : '<div class="small">No other mistake found in the entries around this date.</div>');
+    h += '<div style="margin-top:6px">' + (hints.length ? 'If none of these: ' : '') + '<b>' + esc(scEntry(D, date)) + '</b></div>';
+  }
+  return h + '</div>';
+}
+
 function scInit() {
   if (!S.ready) return;
   if (!SC.init) {
     SC.init = true;
     try { SC.loc = localStorage.getItem('imsEntry.countLoc') || 'WH'; } catch (e) {}
-    $('scCDate').value = todayStr();
   }
   const cats = [...new Set(S.products.map(p => p.c).filter(Boolean))];
   const order = (S.cats || []).filter(c => cats.includes(c)).concat(cats.filter(c => !(S.cats || []).includes(c)).sort());
   const cur = $('scCat').value;
   $('scCat').innerHTML = '<option value="">All categories</option>' + order.map(c => '<option' + (c === cur ? ' selected' : '') + '>' + esc(c) + '</option>').join('');
   document.querySelectorAll('#scLoc button').forEach(b => b.classList.toggle('on', b.dataset.l === SC.loc));
-  const d = scDraft(); $('scDate').value = d.date || todayStr(); $('scNote').value = d.note || '';
+  const d = scDraft(); $('scDate').value = d.date || todayStr(); $('scTime').value = d.time || ''; $('scNote').value = d.note || '';
+  scLoadBook(d.date);
 }
 function scRender() {
   $('scEnter').hidden = SC.view !== 'enter'; $('scDiff').hidden = SC.view !== 'diff';
@@ -2465,28 +2567,58 @@ function scRender() {
   if (!S.ready) { $('scRows').innerHTML = '<p class="muted">Log in first.</p>'; return; }
   if (SC.view === 'enter') scRenderRows(); else scRenderList();
 }
+function scCountedDiffs(d) {
+  const m = new Map();
+  Object.values(d.items).forEach(it => { const c = scCalc(it.prod, SC.loc, d.date, d.before); m.set(norm(it.prod), r3(it.phys - c.sys)); });
+  return m;
+}
+function scRowHTML(p, d, counted) {
+  const k = norm(p.p), it = d.items[k], c = scCalc(p.p, SC.loc, d.date, d.before), D = it ? r3(it.phys - c.sys) : null;
+  const hints = D ? scWhy(p.p, SC.loc, d.date, D, d.before, c, counted) : [];
+  const open = SC.open.has(k);
+  const dayTxt = c.day.length ? '<button class="lnk" data-scx="' + esc(p.p) + '">' + (c.dayIn ? '<span class="plus">+' + fmtN(c.dayIn) + '</span> ' : '') + (c.dayOut ? '<span class="minus">−' + fmtN(c.dayOut) + '</span> ' : '') + '<span class="muted small">' + c.day.length + (c.day.length === 1 ? ' entry ' : ' entries ') + (open ? '▴' : '▾') + '</span></button>' : '<span class="muted">—</span>';
+  let why = '<span class="muted">—</span>';
+  if (D === 0) why = '<span class="tag t-ok">matches</span>';
+  else if (D != null) why = '<button class="lnk" data-scx="' + esc(p.p) + '"><span class="small">' + esc(scEntry(D, d.date).split(' · ').slice(0, 1).join('')) + '</span> ' + (hints.length ? '<span class="tag t-warn">' + hints.length + ' possible reason' + (hints.length === 1 ? '' : 's') + '</span>' : '<span class="tag t-ok">no other mistake found</span>') + '</button>';
+  let h = '<tr data-scrow="' + esc(p.p) + '"><td>' + esc(p.p) + '<div class="muted small">' + esc(p.c || '') + '</div></td>' +
+    '<td class="n">' + (c.ok ? fmtN(c.start) : '<span class="muted" title="Stock in the tool now">' + fmtN(c.start) + '*</span>') + '</td><td class="n">' + dayTxt + '</td><td class="n"><b>' + fmtN(c.sys) + '</b></td>' +
+    '<td class="n"><input class="q" data-sc="' + esc(p.p) + '" inputmode="decimal" value="' + (it ? it.phys : '') + '"></td>' +
+    '<td class="n">' + scDiffCell(D) + '</td><td>' + why + '</td></tr>';
+  if (open) h += '<tr class="scdrow"><td colspan="7">' + scDetail(p.p, SC.loc, d.date, d.before, c, D, hints, true) + '</td></tr>';
+  return h;
+}
 function scRenderRows() {
   if (!S.ready || !$('scRows')) return;
   const d = scDraft(), cat = $('scCat').value, q = norm($('scQ').value), show = $('scShow').value;
+  const counted = scCountedDiffs(d);
   let list = S.products.filter(p => (!cat || p.c === cat) && (!q || norm(p.p).includes(q)));
   if (show === 'stock') list = list.filter(p => (p[SC.loc] || 0) !== 0 || d.items[norm(p.p)]);
   if (show === 'counted') list = list.filter(p => d.items[norm(p.p)]);
   if (show === 'left') list = list.filter(p => !d.items[norm(p.p)]);
+  if (show === 'diff') list = list.filter(p => { const v = counted.get(norm(p.p)); return v != null && v !== 0; });
+  if (show === 'day') list = list.filter(p => scCalc(p.p, SC.loc, d.date, d.before).day.length);
   const MAX = 400, more = list.length - MAX;
-  let h = '<div class="tw"><table class="sctab"><thead><tr><th>Product</th><th>Category</th><th class="n">Tool stock ' + SC.loc + '</th><th class="n">Physical</th><th class="n">Difference</th></tr></thead><tbody>';
-  h += list.slice(0, MAX).map(p => {
-    const it = d.items[norm(p.p)], sys = it ? it.sys : (p[SC.loc] || 0), df = it ? r3(it.phys - it.sys) : null;
-    return '<tr><td>' + esc(p.p) + '</td><td class="small muted">' + esc(p.c || '') + '</td><td class="n">' + fmtN(sys) + (it && r3(it.sys) !== r3(p[SC.loc] || 0) ? '<div class="muted small" title="Stock in the tool now">now ' + fmtN(p[SC.loc] || 0) + '</div>' : '') + '</td>' +
-      '<td class="n"><input class="q" data-sc="' + esc(p.p) + '" inputmode="decimal" value="' + (it ? it.phys : '') + '"></td>' +
-      '<td class="n" data-scd="' + esc(p.p) + '">' + scDiffCell(df) + '</td></tr>';
-  }).join('');
+  let h = '<div class="tw"><table class="sctab"><thead><tr><th>Product</th><th class="n">Start of day</th><th class="n">That day</th><th class="n">Stock at count</th><th class="n">Physical</th><th class="n">Difference</th><th>Correction · why</th></tr></thead><tbody>';
+  h += list.slice(0, MAX).map(p => scRowHTML(p, d, counted)).join('');
   h += '</tbody></table></div>' + (more > 0 ? '<p class="muted small">' + more + ' more items: choose a category or search to see them.</p>' : '') + (list.length ? '' : '<p class="muted">No items.</p>');
-  $('scRows').innerHTML = h; scSum();
+  $('scRows').innerHTML = h; scSum(); scBookLine();
+}
+function scRedrawRow(prod) {   // one item changed: redraw its row (and its detail) without touching the rest
+  const tr = $('scRows').querySelector('tr[data-scrow="' + CSS.escape(prod) + '"]'); if (!tr) return;
+  const p = prodObj(prod) || { p: prod, c: '' }, d = scDraft();
+  const focus = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.sc === prod;
+  const nx = tr.nextElementSibling; if (nx && nx.classList.contains('scdrow')) nx.remove();
+  const tmp = document.createElement('tbody'); tmp.innerHTML = scRowHTML(p, d, scCountedDiffs(d));
+  const rows = [...tmp.children]; tr.replaceWith(...rows);
+  if (focus) { const el = rows[0].querySelector('[data-sc]'); el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n); } catch (e) {} }
+  scSum();
 }
 const scDiffCell = df => df == null ? '<span class="muted">—</span>' : df === 0 ? '<span class="tag t-ok">matches</span>' : '<span class="' + (df > 0 ? 'plus' : 'minus') + '">' + sgn(df) + '</span>';
 function scSum() {
-  const it = Object.values(scDraft().items), diff = it.filter(x => r3(x.phys - x.sys) !== 0).length;
-  $('scSum').innerHTML = '<b>' + SC.loc + '</b> · ' + it.length + ' item' + (it.length === 1 ? '' : 's') + ' counted' + (it.length ? ' · <span class="' + (diff ? 'tag t-warn' : 'tag t-ok') + '">' + diff + ' differ</span>' : '');
+  const d = scDraft(), it = Object.values(d.items);
+  let diff = 0, inN = 0, outN = 0;
+  it.forEach(x => { const D = r3(x.phys - scCalc(x.prod, SC.loc, d.date, d.before).sys); if (D) { diff++; if (D > 0) inN++; else outN++; } });
+  $('scSum').innerHTML = '<b>' + SC.loc + '</b> · ' + it.length + ' item' + (it.length === 1 ? '' : 's') + ' counted' + (it.length ? ' · <span class="' + (diff ? 'tag t-warn' : 'tag t-ok') + '">' + diff + ' differ</span>' + (diff ? ' <span class="muted small">(' + inN + ' STOCK IN, ' + outN + ' STOCK OUT corrections)</span>' : '') : '');
   $('scSave').disabled = !it.length;
 }
 $('scRows').addEventListener('input', e => {
@@ -2496,13 +2628,20 @@ $('scRows').addEventListener('input', e => {
   else {
     const v = Number(t); if (isNaN(v) || v < 0) { el.classList.add('bad'); return; }
     el.classList.remove('bad');
-    const old = d.items[k];
-    d.items[k] = { prod, phys: v, sys: old ? old.sys : stockAt(prod, SC.loc) };   // tool stock fixed when first typed
+    d.items[k] = { prod, phys: v };
   }
+  scSaveDraft(d); scRedrawRow(prod);
+});
+$('scRows').addEventListener('click', e => {
+  const x = e.target.closest('[data-scx]'); if (!x) return;
+  const k = norm(x.dataset.scx); if (SC.open.has(k)) SC.open.delete(k); else SC.open.add(k);
+  scRedrawRow(x.dataset.scx);
+});
+$('scRows').addEventListener('change', e => {
+  const cb = e.target.closest('[data-scb]'); if (!cb) return;
+  const d = scDraft(); if (cb.checked) d.before[cb.dataset.scb] = true; else delete d.before[cb.dataset.scb];
   scSaveDraft(d);
-  const it = d.items[k], c = $('scRows').querySelector('[data-scd="' + CSS.escape(prod) + '"]');
-  if (c) c.innerHTML = scDiffCell(it ? r3(it.phys - it.sys) : null);
-  scSum();
+  const row = cb.closest('tr').previousElementSibling; if (row && row.dataset.scrow) scRedrawRow(row.dataset.scrow);
 });
 $('scRows').addEventListener('keydown', e => {
   if (e.key !== 'Enter' || !e.target.matches('[data-sc]')) return;
@@ -2512,27 +2651,45 @@ $('scRows').addEventListener('keydown', e => {
 $('scLoc').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   SC.loc = b.dataset.l; try { localStorage.setItem('imsEntry.countLoc', SC.loc); } catch (e) {}
-  scInit(); scRenderRows();
+  SC.open.clear(); scInit(); scRenderRows();
 });
 ['scCat', 'scShow'].forEach(id => $(id).addEventListener('change', scRenderRows));
 $('scQ').addEventListener('input', scRenderRows);
-$('scDate').addEventListener('input', e => { const d = scDraft(); d.date = e.target.value; scSaveDraft(d); });
+$('scDate').addEventListener('input', e => {
+  const d = scDraft(); d.date = e.target.value.trim(); scSaveDraft(d);
+  if (scOkDate(d.date)) { scLoadBook(d.date); scRenderRows(); } else scBookLine();
+});
+$('scTime').addEventListener('input', () => { const d = scDraft(); d.time = $('scTime').value.trim(); scSaveDraft(d); });
 $('scNote').addEventListener('input', () => { const d = scDraft(); d.note = $('scNote').value; scSaveDraft(d); });
+// A button that needs a second press within 5 s (no pop-up boxes)
+function scArm(btn, label, fn) {
+  if (btn.dataset.armed) { clearTimeout(+btn.dataset.armed); delete btn.dataset.armed; btn.textContent = btn.dataset.lbl; fn(); return; }
+  btn.dataset.lbl = btn.textContent; btn.textContent = label;
+  btn.dataset.armed = setTimeout(() => { delete btn.dataset.armed; btn.textContent = btn.dataset.lbl; }, 5000);
+}
 $('scClear').onclick = () => {
   const n = Object.keys(scDraft().items).length; if (!n) return;
-  if (!confirm('Clear the ' + n + ' counted item(s) for ' + SC.loc + ' on this device? Nothing in the sheet changes.')) return;
-  scSaveDraft({ date: todayStr(), note: '', items: {} }); scInit(); scRenderRows(); $('scMsg').textContent = 'Count cleared';
+  scArm($('scClear'), 'Press again to clear ' + n + ' item' + (n === 1 ? '' : 's'), () => {
+    scSaveDraft({ date: todayStr(), note: '', items: {}, before: {} }); SC.open.clear(); scInit(); scRenderRows(); $('scMsg').textContent = 'Count cleared (nothing in the sheet changed)';
+  });
 };
 $('scSave').onclick = async () => {
   const d = scDraft(), items = Object.values(d.items);
   if (!items.length || SC.busy) return;
-  if (!/^\d{2}-\d{2}-\d{4}$/.test(d.date || '')) { $('scMsg').textContent = 'Count date must be DD-MM-YYYY'; return; }
+  if (!scOkDate(d.date)) { $('scMsg').textContent = 'Count date must be DD-MM-YYYY'; return; }
+  if (!SC.book[d.date]) { $('scMsg').textContent = 'The stock on ' + d.date + ' is not loaded yet' + (SC.bookErr ? ': ' + SC.bookErr : '. Wait a moment and press Save count again.'); scLoadBook(d.date); return; }
   if (!d.id) { d.id = 'C' + d.date.split('-').reverse().join('').slice(2) + '-' + SC.loc + '-' + Date.now().toString(36).slice(-4).toUpperCase(); scSaveDraft(d); }
   SC.busy = true; $('scSave').disabled = true; $('scMsg').textContent = 'Saving count…';
   try {
-    const j = await api('countSave', { count: { id: d.id, date: d.date, loc: SC.loc, note: d.note, rows: items.map(x => ({ prod: x.prod, phys: x.phys, sys: x.sys })) } });
+    const rows = items.map(x => {
+      const c = scCalc(x.prod, SC.loc, d.date, d.before);
+      return { prod: x.prod, phys: x.phys, sys: c.sys, start: c.start,
+        before: c.day.filter(e => d.before[e.key]).map(e => e.key).join(','),
+        day: c.day.map(e => (e.s > 0 ? '+' : '-') + e.q + ' ' + e.type + (e.god ? ' (' + e.god + ')' : '') + ' ' + e.dir + ' row ' + e.row + (d.before[e.key] ? ' [before]' : '')).join('; ') };
+    });
+    const j = await api('countSave', { count: { id: d.id, date: d.date, time: d.time || '', loc: SC.loc, note: d.note, rows } });
     if (!j.ok) throw new Error(/unknown action/i.test(j.error || '') ? 'The sheet script is older than ' + SHEET_SCRIPT + '. Paste the new Code.gs and deploy a new version.' : j.error);
-    scSaveDraft({ date: todayStr(), note: '', items: {} }); scInit(); scRenderRows();
+    scSaveDraft({ date: todayStr(), note: '', items: {}, before: {} }); SC.open.clear(); scInit(); scRenderRows();
     $('scMsg').textContent = 'Count ' + d.id + ' saved' + (j.again ? ' (it was already in the sheet)' : ': ' + j.rows + ' items, ' + j.diffs + ' differ') + '. See Differences & corrections.';
     SC.list = null;
   } catch (e) { $('scMsg').textContent = e.message === 'Failed to fetch' ? 'Could not reach the sheet script. The count is still on this device; try again.' : e.message; }
@@ -2552,6 +2709,19 @@ async function scLoad() {
   } catch (e) { $('scMsg').textContent = e.message === 'Failed to fetch' ? 'Could not reach the sheet script.' : e.message; }
   finally { SC.busy = false; scRender(); }
 }
+// A saved count's "why": the same reasons as when entering, from the stock book of its date and the ticks saved with it
+function scSavedWhy(x, group) {
+  if (x.diff === 0 || x.status === 'Corrected' || x.status === 'Ignored') return '';
+  if (x.start == null) return '<span class="muted small">Counted before v2.7.5: tool stock is the stock when it was typed</span>';
+  const b = SC.book[x.date];
+  if (!b) { scLoadBook(x.date); return '<span class="muted small">…</span>'; }
+  const before = {}; (x.before || '').split(',').filter(Boolean).forEach(k => { before[k] = true; });
+  const c = scCalc(x.prod, x.loc, x.date, before, b);
+  const counted = new Map(group.map(g => [norm(g.prod), g.diff]));
+  const hints = scWhy(x.prod, x.loc, x.date, x.diff, before, c, counted, b);
+  const moved = r3(c.sys) !== r3(x.sys) ? '<div class="small"><span class="tag t-info">sheet changed</span> stock at count is now ' + fmtN(c.sys) + ' (was ' + fmtN(x.sys) + '): an entry of that day was added or changed since</div>' : '';
+  return moved + (hints.length ? '<ul class="scwhy">' + hints.map(h => '<li>' + h + '</li>').join('') + '</ul>' : '<span class="tag t-ok">no other mistake found</span>');
+}
 function scRenderList() {
   if (!SC.list) { $('scList').innerHTML = ''; return; }
   const st = $('scSt').value, loc = $('scDLoc').value, q = norm($('scDQ').value), same = $('scSame').checked;
@@ -2565,14 +2735,15 @@ function scRenderList() {
     const nd = g.filter(x => x.diff !== 0).length;
     if (!shown.length) continue;
     const allSel = shown.filter(x => x.diff !== 0 && x.status !== 'Corrected').every(x => SC.sel.has(x.r));
-    h += '<div class="card"><div class="scgrp"><h2 style="margin:0">' + esc(f.loc) + ' · ' + esc(f.date) + '</h2><span class="muted small">' + esc(id) + ' · by ' + esc(f.by || '—') + (f.note ? ' · ' + esc(f.note) : '') + '</span>' +
+    h += '<div class="card"><div class="scgrp"><h2 style="margin:0">' + esc(f.loc) + ' · ' + esc(f.date) + (f.time ? ' · ' + esc(f.time) : '') + '</h2><span class="muted small">' + esc(id) + ' · by ' + esc(f.by || '—') + (f.note ? ' · ' + esc(f.note) : '') + '</span>' +
       '<span class="tag ' + (nd ? 't-warn' : 't-ok') + '">' + nd + ' of ' + g.length + ' differ</span>' +
       (shown.some(x => x.diff !== 0 && x.status !== 'Corrected') ? '<label style="display:flex;gap:6px;align-items:center;margin-left:auto"><input type="checkbox" data-scall="' + esc(id) + '"' + (allSel ? ' checked' : '') + '> select all</label>' : '') + '</div>' +
-      '<div class="tw"><table class="sctab"><thead><tr><th></th><th>Product</th><th class="n">Tool stock then</th><th class="n">Physical</th><th class="n">Difference</th><th class="n">Tool stock now</th><th>Status</th></tr></thead><tbody>' +
+      '<div class="tw"><table class="sctab"><thead><tr><th></th><th>Product</th><th class="n">Stock at count</th><th class="n">Physical</th><th class="n">Difference</th><th>Correction entry</th><th>Why</th><th class="n">Stock now</th><th>Status</th></tr></thead><tbody>' +
       shown.map(x => {
         const now = stockAt(x.prod, x.loc), can = x.diff !== 0 && x.status !== 'Corrected';
-        return '<tr class="' + (x.status === 'Open' ? '' : 'done') + '"><td>' + (can ? '<input type="checkbox" data-scr="' + x.r + '"' + (SC.sel.has(x.r) ? ' checked' : '') + '>' : '') + '</td><td>' + esc(x.prod) + '</td><td class="n">' + fmtN(x.sys) + '</td><td class="n">' + fmtN(x.phys) + '</td>' +
-          '<td class="n">' + scDiffCell(x.diff) + '</td><td class="n">' + fmtN(now) + '</td>' +
+        return '<tr class="' + (x.status === 'Open' ? '' : 'done') + '"><td>' + (can ? '<input type="checkbox" data-scr="' + x.r + '"' + (SC.sel.has(x.r) ? ' checked' : '') + '>' : '') + '</td><td>' + esc(x.prod) +
+          (x.day ? '<div class="muted small">That day: ' + esc(x.day) + '</div>' : '') + '</td><td class="n">' + fmtN(x.sys) + (x.start != null ? '<div class="muted small">start ' + fmtN(x.start) + '</div>' : '') + '</td><td class="n">' + fmtN(x.phys) + '</td>' +
+          '<td class="n">' + scDiffCell(x.diff) + '</td><td class="small">' + (x.diff ? esc(scEntry(x.diff, x.date)) : '') + '</td><td class="small">' + scSavedWhy(x, g) + '</td><td class="n">' + fmtN(now) + '</td>' +
           '<td>' + (x.status === 'Corrected' ? '<span class="tag t-ok" title="Batch ' + esc(x.batch) + '">Corrected</span> <span class="muted small">' + esc(x.sAt) + '</span>' : x.status === 'Ignored' ? '<span class="tag">Ignored</span>' : x.diff === 0 ? '' : '<span class="tag t-warn">Open</span>' + (x.undone ? ' <span class="muted small">correction undone</span>' : '')) + '</td></tr>';
       }).join('') + '</tbody></table></div></div>';
   }
@@ -2589,14 +2760,14 @@ $('scList').addEventListener('change', e => {
   const r = e.target.closest('[data-scr]'), a = e.target.closest('[data-scall]');
   if (r) { const n = +r.dataset.scr; if (r.checked) SC.sel.add(n); else SC.sel.delete(n); scSelSum(); }
   if (a) {
-    const same = $('scSame').checked, st = $('scSt').value;
+    const st = $('scSt').value;
     SC.list.filter(x => x.id === a.dataset.scall && x.diff !== 0 && x.status !== 'Corrected' && (!st || x.status === st)).forEach(x => { if (a.checked) SC.sel.add(x.r); else SC.sel.delete(x.r); });
     scRenderList();
   }
 });
 ['scSt', 'scDLoc', 'scSame'].forEach(id => $(id).addEventListener('change', () => { SC.sel.clear(); scRenderList(); }));
 $('scDQ').addEventListener('input', scRenderList);
-$('scReload').onclick = () => scLoad();
+$('scReload').onclick = () => { SC.book = {}; scLoad(); };
 async function scMark(status) {
   const pick = SC.list.filter(x => SC.sel.has(x.r) && (status === 'Ignored' ? x.status === 'Open' : x.status === 'Ignored'));
   if (!pick.length || SC.busy) return;
@@ -2611,27 +2782,29 @@ async function scMark(status) {
 }
 $('scIgnore').onclick = () => scMark('Ignored');
 $('scReopen').onclick = () => scMark('Open');
-$('scCorrect').onclick = async () => {
+$('scCorrect').onclick = () => {
   const pick = SC.list.filter(x => SC.sel.has(x.r) && x.status === 'Open' && x.diff !== 0);
   const date = $('scCDate').value.trim();
   if (!pick.length || SC.busy) return;
-  if (!/^\d{2}-\d{2}-\d{4}$/.test(date)) { $('scMsg').textContent = 'Correction date must be DD-MM-YYYY'; return; }
+  if (date && !scOkDate(date)) { $('scMsg').textContent = 'Correction date must be DD-MM-YYYY, or empty for each count\'s own date'; return; }
   const inN = pick.filter(x => x.diff > 0).length, outN = pick.length - inN;
-  if (!confirm('Save ' + pick.length + ' Stock correction row(s) dated ' + date + '?\n' + inN + ' into STOCK IN, ' + outN + ' into STOCK OUT.')) return;
+  scArm($('scCorrect'), 'Press again: save ' + pick.length + ' row' + (pick.length === 1 ? '' : 's') + ' (' + inN + ' IN, ' + outN + ' OUT) dated ' + (date || 'on the count date'), () => scDoCorrect(pick, date));
+};
+async function scDoCorrect(pick, date) {
   SC.busy = true; $('scCorrect').disabled = true; $('scMsg').textContent = 'Saving corrections…';
   const sig = pick.map(x => x.r).sort((a, b) => a - b).join(',') + '|' + date;   // same items again (e.g. after a lost reply) → same save ID, never saved twice
   if (SC.cidSig !== sig) { SC.cidSig = sig; SC.cid = 'sc' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   const cid = SC.cid;
   try {
     const j = await api('countCorrect', { cid, date, rows: pick.map(x => ({ r: x.r, prod: x.prod })) });
-    if (!j.ok) throw new Error(j.error);
+    if (!j.ok) throw new Error(/Correction date must be/.test(j.error || '') && !date ? 'The sheet script is older than ' + SHEET_SCRIPT + ': type a correction date, or paste the new Code.gs and deploy a new version.' : j.error);
     SC.cid = null; SC.cidSig = null; SC.sel.clear();
     $('scMsg').textContent = (j.again ? 'Already saved' : j.rows + ' Stock correction row(s) saved') + ' (batch ' + j.batch + '). Copy them to the original sheet from Copy to original sheet.' + (j.warn ? ' ' + j.warn : '');
-    loadAll({ quiet: true });
+    SC.book = {}; loadAll({ quiet: true });
   } catch (e) { $('scMsg').textContent = e.message === 'Failed to fetch' ? 'Could not reach the sheet script. Press Make correction again; it will not save twice.' : e.message; }
   finally { SC.busy = false; }
   scLoad();
-};
+}
 
 /* ───────── COPY TO THE ORIGINAL SHEET ─────────
    The sheet script notes every row written in STOCK IN / STOCK OUT / HELPER SHEET per day (tool saves and hand edits).
