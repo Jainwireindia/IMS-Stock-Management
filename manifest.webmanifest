@@ -1,7 +1,7 @@
 {
   "name": "IMS Stock Dashboard",
   "short_name": "IMS Stock",
-  "description": "Jain Wire Netting, Angamaly: stock, reports and checks for WH, BB2 and BB1.",
+  "description": "Jain Wire Netting, Angamaly: stock dashboard, reports and the stock entry tool for WH, BB2 and BB1.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
@@ -10,8 +10,50 @@
   "background_color": "#ffffff",
   "theme_color": "#0f6a73",
   "icons": [
-    { "src": "icons/dash-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/dash-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/dash-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/dash-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/dash-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/dash-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Stock Entry",
+      "short_name": "Entry",
+      "description": "Production, loading lists and stock entries",
+      "url": "entry/",
+      "icons": [
+        {
+          "src": "icons/entry-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "short_name": "Dashboard",
+      "url": "./",
+      "icons": [
+        {
+          "src": "icons/dash-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }
