@@ -746,8 +746,8 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
 
 <script>
 'use strict';
-const VERSION = 'v2.7.3';
-const SHEET_SCRIPT = 'v2.4.4';
+const VERSION = 'v2.7.4';
+const SHEET_SCRIPT = 'v2.4.5';
 const ORIG_URL = 'https://docs.google.com/spreadsheets/d/1chKSz8QzTCTq6rfvbCcpJd0CsdkzyLIh2w09PBX3nS4/edit';   // the original IMS sheet (MIS)
 const DASH_URL = '../';   // the IMS Stock Dashboard (same site, one folder up)
 const LOCS = ['WH', 'BB2', 'BB1'];
@@ -2075,7 +2075,8 @@ async function addProduct(g, r) {
     if (j.category) r.newCat = j.category;
     if (j.newCategory && !catHit(r.newCat)) { S.cats.push(r.newCat); if (S.catList) S.catList.push(r.newCat); $('dlc').insertAdjacentHTML('beforeend', '<option value="' + esc(r.newCat) + '">'); }
     r.catNew = false;
-    addLocalProduct({ c: r.newCat, p: j.name, WH: 0, BB1: 0, BB2: 0, tot: 0, st: '', nw: true });
+    if (!prodObj(j.name)) addLocalProduct({ c: r.newCat, p: j.name, WH: 0, BB1: 0, BB2: 0, tot: 0, st: '', nw: true });
+    if (j.again) setTimeout(() => loadAll({ quiet: true }), 300);   // it was already in the sheet (sent twice, or added on another PC): get its real stock
     r.prod = j.name; r.how = 'manual'; r.adding = false;
     if (g === 'prod' && wantsWire(r) && r.wireHow !== 'manual') { Object.assign(r, resolveWire(r)); if (r.sec) typedKg(r); }
     // other rows with the same name in this grid get it too
@@ -2088,7 +2089,23 @@ async function addProduct(g, r) {
 /* ───────── outbox: save instantly, send to the sheet in the background ───────── */
 const OB = { items: [], busy: false, tries: 0, lastErr: '', timer: null, refreshTimer: null, open: false };
 function obLoad() { try { OB.items = JSON.parse(localStorage.getItem('imsEntry.outbox') || '[]'); } catch (e) { OB.items = []; } OB.items.forEach(i => { if (i.state === 'sending') i.state = 'waiting'; }); }
-function obStore() { try { localStorage.setItem('imsEntry.outbox', JSON.stringify(OB.items)); } catch (e) {} }
+// The outbox is shared by every tab / window of this tool in this browser. Each tab adds the others' saves before writing
+// (so one tab never wipes another's waiting saves), and saves finished or removed anywhere are listed in outboxGone.
+function obGone() { try { return JSON.parse(localStorage.getItem('imsEntry.outboxGone') || '[]'); } catch (e) { return []; } }
+function obForget(cids) { if (!cids.length) return; try { localStorage.setItem('imsEntry.outboxGone', JSON.stringify(obGone().concat(cids).slice(-300))); } catch (e) {} }
+function obMerge() {
+  try {
+    const gone = new Set(obGone()), mine = new Set(OB.items.map(i => i.cid));
+    JSON.parse(localStorage.getItem('imsEntry.outbox') || '[]').forEach(i => { if (!mine.has(i.cid) && !gone.has(i.cid)) { if (i.state === 'sending') i.state = 'waiting'; OB.items.push(i); } });
+    OB.items = OB.items.filter(i => !gone.has(i.cid) || i.state === 'sending');
+  } catch (e) {}
+}
+function obStore() {
+  obMerge();
+  try { localStorage.setItem('imsEntry.outbox', JSON.stringify(OB.items)); }
+  catch (e) { OB.note = 'This browser could not keep the waiting saves (storage full). Keep this tab open until they are sent.'; }
+}
+window.addEventListener('storage', e => { if (e.key === 'imsEntry.outbox' || e.key === 'imsEntry.outboxGone') { obMerge(); obRender(); } });
 function newCid() { return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
 function nowStr() { const d = new Date(); return todayStr() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
 const KIND_LABEL = { production: 'Production', loading: 'Loading list', quick: 'Quick entry', transfer: 'Godown transfer', count: 'Stock count correction' };
@@ -2165,6 +2182,7 @@ async function obSync() {
     }
     if (j.finderAdded) OB.note = j.finderAdded + ' new name(s) added to the item finder';
     if (j.finderNote) OB.note = j.finderNote;
+    obForget(OB.items.filter(i => i.state === 'done').map(i => i.cid));
     OB.items = OB.items.filter(i => i.state !== 'done');
     OB.tries = 0; OB.lastErr = '';
   } catch (e) {
@@ -2228,7 +2246,7 @@ document.addEventListener('click', e => {
   else if (a === 'force') { it.state = 'waiting'; it.error = ''; it.payload.force = true; }
   else if (a === 'remove') {
     if (it.dataset_sure !== it.cid) { it.dataset_sure = it.cid; obRender(); return; }
-    OB.items = OB.items.filter(i => i !== it); unapplyLocal(it); afterLocalChange();
+    OB.items = OB.items.filter(i => i !== it); obForget([it.cid]); unapplyLocal(it); afterLocalChange();
   }
   obStore(); obRender(); obSync();
 });
