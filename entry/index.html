@@ -753,8 +753,8 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
 
 <script>
 'use strict';
-const VERSION = 'v2.7.7';
-const SHEET_SCRIPT = 'v2.5.0';
+const VERSION = 'v2.7.8';
+const SHEET_SCRIPT = 'v2.5.1';
 const ORIG_URL = 'https://docs.google.com/spreadsheets/d/1chKSz8QzTCTq6rfvbCcpJd0CsdkzyLIh2w09PBX3nS4/edit';   // the original IMS sheet (MIS)
 const DASH_URL = '../';   // the IMS Stock Dashboard (same site, one folder up)
 const LOCS = ['WH', 'BB2', 'BB1'];
@@ -872,7 +872,7 @@ async function api(action, extra) {
 function setConn(state, text) { const c = $('conn'); c.className = state; c.textContent = text; }
 
 // Data from the sheet is also kept in this browser (IndexedDB, no size limit), so the tool opens at once.
-// Every minute it asks the sheet "anything new?": nothing → no download; only new rows → just those rows.
+// Every 30 seconds it asks the sheet "anything new?": nothing → no download; only new rows → just those rows.
 const CACHE_KEY = 'imsEntry.cache';
 try { localStorage.removeItem(CACHE_KEY); } catch (e) {}   // v2.0.x kept the copy in localStorage (too small)
 const IDB = {
@@ -915,9 +915,10 @@ async function fetchAll(since) {
 }
 function connText() { return 'Connected · ' + S.products.length + ' products' + (S.checkedAt ? ' · checked ' + hmNow() : ''); }
 function useData(a, label) {
-  S.raw = a; S.mk = mismatchKey(a);
+  S.raw = a; S.mk = mismatchKey(a); S.logGen = (S.logGen || 0) + 1;
   ingest(a); S.log = { IN: a.log.IN.slice(), OUT: a.log.OUT.slice() };
   OB.items.filter(i => i.state !== 'done').forEach(applyLocal);   // saves not yet on the sheet
+  if (OB.items.some(i => i.state === 'sending')) S.reloadAfter = true;   // that save may already be in this data: read again once it is done
   S.ready = true;
   setConn(label ? 'warn' : 'ok', label || connText());
   renderCatOrder(); renderViews();
@@ -943,13 +944,47 @@ async function loadAll(opts) {
     cacheSave(raw);
     obSync();
   } catch (e) {
-    if (quiet) { if (S.ready && S.token) setConn('warn', 'Offline · showing saved copy · tries again every minute'); return; }
+    if (quiet) { if (S.ready && S.token) setConn('warn', 'Offline · showing saved copy · tries again every 30 seconds'); return; }
     if (!S.token) { setConn('bad', 'Not connected'); return; }   // login ended: the login screen is showing
     if (S.ready) { setConn('bad', 'Offline · showing saved copy'); return; }
     setConn('bad', 'Not connected');
     $('homeBody').innerHTML = '<div class="card msg bad">' + esc(e.message === 'Failed to fetch' ? 'Could not reach the sheet script. Check the internet connection.' : e.message || e) + '</div>';
-  } finally { S.loading = false; }
+  } finally {
+    S.loading = false;
+    if (S.reloadAfter && !OB.busy) { S.reloadAfter = false; setTimeout(() => loadAll({ quiet: true }), 600); }
+    else if (opts && opts.after) try { opts.after(); } catch (e) {}
+  }
 }
+// ⟳ (and "check the sheet now"): send waiting saves first, then read what is new in the sheet, then update the app if a new
+// version is on the site. full = read every row again (from the sync panel).
+async function syncNow(full) {
+  if (!S.token) return;
+  OB.tries = 0;
+  const wait = async (f, ms) => { for (let i = 0; i < ms / 100 && f(); i++) await new Promise(r => setTimeout(r, 100)); };
+  if (OB.items.some(i => i.state === 'waiting')) obSync();
+  await wait(() => OB.busy || OB.items.some(i => i.state === 'waiting' && !OB.lastErr), 60000);   // until the saves are on the sheet (or failing)
+  await wait(() => S.loading, 30000);
+  S.reloadAfter = false;
+  await loadAll(full ? { full: true } : {});
+  checkAppUpdate(true);
+}
+// A newer version of this page on the site → reload into it. Waiting saves and the stock-count and production drafts are
+// kept in this browser; rows typed in Loading list / Quick entry / Godown transfer that are not saved yet are not, so then it asks.
+const cmpVer = (a, b) => { const x = String(a).replace(/^v/, '').split('.').map(Number), y = String(b).replace(/^v/, '').split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
+const unsavedWork = () => !!(G.load || G.quick.length || G.xfer.length || ($('qPaste') && $('qPaste').value.trim()) || ($('xPaste') && $('xPaste').value.trim()));
+async function checkAppUpdate(fromButton) {
+  try {
+    const r = await fetch(location.pathname + '?nv=' + Date.now(), { cache: 'no-store' });
+    const m = /const VERSION = 'v([\d.]+)'/.exec(await r.text());
+    if (!m || cmpVer(m[1], VERSION) <= 0) return;
+    S.newVer = 'v' + m[1];
+    if (fromButton && !unsavedWork() && !OB.busy) { setConn('warn', 'Updating to ' + S.newVer + '…'); obStore(); setTimeout(() => location.reload(), 300); return; }
+    let el = $('newVer');
+    if (!el) { el = document.createElement('div'); el.id = 'newVer'; el.className = 'msg info'; el.style.cssText = 'margin:0 0 12px'; const mm = document.querySelector('main'); mm.insertBefore(el, mm.firstChild); }
+    el.innerHTML = '<b>' + esc(S.newVer) + ' of this tool is ready.</b> ' + (unsavedWork() ? 'Save or clear the rows on Loading list / Quick entry / Godown transfer first (they are not kept), then ' : '') + '<button class="b p" id="newVerGo">Update now</button>';
+  } catch (e) {}
+}
+document.addEventListener('click', e => { if (e.target.id === 'newVerGo') { obStore(); location.reload(); } });
 // the minute check (only while the page is open and visible; not while a save is on its way)
 let syncLoop = false;
 function startSyncLoop() {
@@ -957,7 +992,7 @@ function startSyncLoop() {
   const tick = () => {
     if (!S.token || !S.ready || !S.raw || !S.raw.rev || document.visibilityState !== 'visible') return;
     if (OB.busy || OB.items.some(i => i.state === 'sending')) return;
-    if (Date.now() - (S.checkedAt || 0) >= 58000) loadAll({ quiet: true });
+    if (Date.now() - (S.checkedAt || 0) >= 29000) loadAll({ quiet: true });   // every 30 s: an unchanged sheet answers "same" in a moment
   };
   setInterval(tick, 5000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - (S.checkedAt || 0) >= 30000) tick(); });
@@ -2119,7 +2154,7 @@ const KIND_LABEL = { production: 'Production', loading: 'Loading list', quick: '
 
 // Show a save in the tool right away (stock, negatives, learned names)
 function applyLocal(it) {
-  if (!S.log) return;
+  if (!S.log) return; S.logGen = (S.logGen || 0) + 1;
   it.payload.rows.forEach(r => {
     S.log[r.dir].push([null, r.date, r.prod, r.qty, r.loc, r.type, 0, r.gd || '', it.cid]);
     const p = prodObj(r.prod); if (p) { const d = r.dir === 'IN' ? r.qty : -r.qty; p[r.loc] = r3((p[r.loc] || 0) + d); p.tot = r3((p.tot || 0) + d); }
@@ -2132,11 +2167,12 @@ function applyLocal(it) {
   });
 }
 function unapplyLocal(it) {
-  if (!S.log) return;
+  if (!S.log) return; S.logGen = (S.logGen || 0) + 1;
   for (const dir of ['IN', 'OUT']) S.log[dir] = S.log[dir].filter(r => r[8] !== it.cid);
   it.payload.rows.forEach(r => { const p = prodObj(r.prod); if (p) { const d = r.dir === 'IN' ? -r.qty : r.qty; p[r.loc] = r3((p[r.loc] || 0) + d); p.tot = r3((p.tot || 0) + d); } });
 }
 function setRowNumbers(it, where) {
+  S.logGen = (S.logGen || 0) + 1;
   for (const dir of ['IN', 'OUT']) {
     if (!where[dir]) continue;
     let n = where[dir][0];
@@ -2190,7 +2226,7 @@ async function obSync() {
     if (j.finderAdded) OB.note = j.finderAdded + ' new name(s) added to the item finder';
     if (j.finderNote) OB.note = j.finderNote;
     obForget(OB.items.filter(i => i.state === 'done').map(i => i.cid));
-    if (OB.items.some(i => i.state === 'done')) { SC.book = {}; if (curTab === 'count' && SC.view === 'enter') setTimeout(() => scLoadBook(scDraft().date), 50); }   // stock count: get the stock again with the new rows
+    if (OB.items.some(i => i.state === 'done')) { OB.doneSeq = (OB.doneSeq || 0) + 1; if (S.loading) S.reloadAfter = true; }   // a load that started before this save may not have its rows: load again after it
     OB.items = OB.items.filter(i => i.state !== 'done');
     OB.tries = 0; OB.lastErr = '';
   } catch (e) {
@@ -2212,7 +2248,7 @@ async function obSync() {
     if (OB.tries) SYNCLOG.add({ k: 'retry', msg: 'attempt ' + OB.tries + ' failed (' + OB.lastErr + '), next try in ' + Math.round(wait / 1000) + 's', n: OB.items.filter(i => i.state === 'waiting').length });
     OB.timer = setTimeout(obSync, wait);
   }
-  else if (!OB.items.length) { clearTimeout(OB.refreshTimer); OB.refreshTimer = setTimeout(() => { if (!OB.items.length && !OB.busy) loadAll({ quiet: true }); }, 15000); }
+  else if (!OB.items.length) { clearTimeout(OB.refreshTimer); OB.refreshTimer = setTimeout(() => { if (!OB.items.length && !OB.busy) loadAll({ quiet: true }); }, 4000); }
 }
 
 function obRender() {
@@ -2458,43 +2494,69 @@ const sgn = n => (n > 0 ? '+' : '') + fmtN(n);
 const scOkDate = s => /^\d{2}-\d{2}-\d{4}$/.test(s || '');
 const scDn = s => { const p = s.split('-'); return Date.UTC(+p[2], +p[1] - 1, +p[0]) / 864e5; };
 
-/* ── the stock book of a date (from the sheet script's countBook) ── */
-async function scLoadBook(date, force) {
-  if (!scOkDate(date) || !S.token) return;
-  if (SC.book[date] && !force) return;
-  if (SC.bookBusy[date]) return;
-  SC.bookBusy[date] = true; scBookLine();
-  try {
-    const j = await api('countBook', { date });
-    if (!j.ok) throw new Error(/unknown action/i.test(j.error || '') ? 'The sheet script is older than ' + SHEET_SCRIPT + ': paste the new Code.gs and deploy a new version. Until then the tool stock is today\'s stock, not the stock on the count date.' : j.error);
-    const b = { date, at: new Date(), start: new Map(), low: new Map(), idx: new Map() };
-    Object.keys(j.start || {}).forEach(p => b.start.set(norm(p), j.start[p]));
-    Object.keys(j.low || {}).forEach(p => b.low.set(norm(p), j.low[p]));
-    (j.near || []).forEach(r => {
-      const e = { dir: r[0], row: r[1], date: r[2], prod: r[3], q: r[4], loc: r[5], type: r[6], god: r[7], key: r[0] + r[1], s: r[0] === 'IN' ? r[4] : -r[4] };
-      const k = norm(e.prod); if (!b.idx.has(k)) b.idx.set(k, []); b.idx.get(k).push(e);
-    });
-    SC.book[date] = b; SC.bookErr = '';
-  } catch (e) { SC.bookErr = e.message === 'Failed to fetch' ? 'Could not reach the sheet script to get the stock on ' + date + '.' : e.message; }
-  finally { SC.bookBusy[date] = false; }
-  if (curTab === 'count') { if (SC.view === 'enter') scRenderRows(); else scRenderList(); }
+/* ── the stock book of a date, worked out in this browser from the tool's copy of STOCK IN / OUT (no wait for the sheet).
+   Counted the way CURRENT STOCK counts (numbers only, any capitals, exact godown). Saves not yet on the sheet are in it too. ── */
+const SC_DN = new Map();
+function scDnAny(v) {   // dd-mm-yyyy (also d-m-yyyy, / or .) → day number
+  const k = String(v == null ? '' : v).trim(); if (SC_DN.has(k)) return SC_DN.get(k);
+  const m = /^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/.exec(k), n = m ? Date.UTC(+m[3], +m[2] - 1, +m[1]) / 864e5 : null;
+  SC_DN.set(k, n); return n;
 }
+const scShow = n => { const d = new Date(n * 864e5); return pad(d.getUTCDate()) + '-' + pad(d.getUTCMonth() + 1) + '-' + d.getUTCFullYear(); };
+function scBook(date) {
+  if (!scOkDate(date) || !S.log) return null;
+  const c = SC.book[date]; if (c && c.gen === S.logGen) return c;
+  const day = scDn(date), b = { date, gen: S.logGen, at: S.checkedAt ? new Date(S.checkedAt) : new Date(), start: new Map(), low: new Map(), idx: new Map(), local: 0 };
+  const daily = new Map(), pre = new Map();
+  for (const dir of ['IN', 'OUT']) {
+    const rows = S.log[dir] || [];
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i], li = SC_L[r[4]]; if (li == null) continue;
+      if (typeof r[3] !== 'number' || r[6] === 2) continue;   // qty typed with text: CURRENT STOCK does not count it
+      const d = scDnAny(r[1]); if (d == null) continue;
+      const k = norm(r[2]), sq = dir === 'IN' ? r[3] : -r[3];
+      if (d < day) {
+        let a = b.start.get(k); if (!a) b.start.set(k, a = [0, 0, 0]); a[li] += sq;
+        const key = k + '|' + li;
+        if (d >= day - 30) { const dk = key + '|' + d; daily.set(dk, (daily.get(dk) || 0) + sq); } else pre.set(key, (pre.get(key) || 0) + sq);
+      }
+      if (Math.abs(d - day) <= 3) {
+        const local = r[0] == null; if (local && d === day) b.local++;
+        const e = { dir, row: r[0], date: scShow(d), prod: r[2], q: r[3], loc: r[4], type: r[5], god: r[7] || '', key: local ? dir + '~' + r[8] + '~' + i : dir + r[0], s: sq, local };
+        let l = b.idx.get(k); if (!l) b.idx.set(k, l = []); l.push(e);
+      }
+    }
+  }
+  b.start.forEach((a, k) => b.start.set(k, a.map(r3)));
+  const byKey = new Map();   // lowest stock in the 30 days before (only where it went below 0)
+  daily.forEach((q, dk) => { const p = dk.split('|'), key = p[0] + '|' + p[1]; let l = byKey.get(key); if (!l) byKey.set(key, l = []); l.push([+p[2], q]); });
+  byKey.forEach((l, key) => {
+    let bal = pre.get(key) || 0, lo = 0, at = null;
+    l.sort((x, y) => x[0] - y[0]).forEach(x => { bal += x[1]; if (bal < lo - 1e-9) { lo = bal; at = x[0]; } });
+    if (at != null) { const p = key.split('|'); let o = b.low.get(p[0]); if (!o) b.low.set(p[0], o = [null, null, null]); o[+p[1]] = [r3(lo), scShow(at)]; }
+  });
+  Object.keys(SC.book).forEach(k => { if (SC.book[k].gen !== S.logGen) delete SC.book[k]; });   // new rows: every date is worked out again
+  SC.book[date] = b;
+  return b;
+}
+function scLoadBook() { if (curTab === 'count') { if (SC.view === 'enter') scRenderRows(); else scRenderList(); } }
 function scBookLine() {
   const el = $('scBook'); if (!el) return;
-  const d = scDraft(), b = SC.book[d.date], wait = OB.items.filter(i => i.state === 'waiting' || i.state === 'sending' || i.state === 'error').length;
+  const d = scDraft(), b = scBook(d.date), wait = OB.items.filter(i => i.state === 'waiting' || i.state === 'sending').length, bad = OB.items.filter(i => i.state === 'error' || i.state === 'dup').length;
   let h = '';
   if (!scOkDate(d.date)) h = '<span class="tag t-bad">Count date must be DD-MM-YYYY</span>';
-  else if (SC.bookBusy[d.date]) h = '<span class="tag t-info">Getting the stock on ' + esc(d.date) + ' from the sheet…</span>';
-  else if (b) h = 'Stock at the start of <b>' + esc(d.date) + '</b> from the sheet, got ' + pad(b.at.getHours()) + ':' + pad(b.at.getMinutes()) + ' · <a href="#" id="scBookRe">get again</a>';
-  else if (SC.bookErr) h = '<span class="tag t-bad">' + esc(SC.bookErr) + '</span> <a href="#" id="scBookRe">try again</a>';
-  if (wait) h += ' · <span class="tag t-warn">' + wait + ' save' + (wait === 1 ? '' : 's') + ' not in the sheet yet: not in these figures</span>';
+  else if (b) h = 'Stock at the start of <b>' + esc(d.date) + '</b> from the tool\'s copy of the sheet, checked ' + (S.checkedAt ? hmNow2(S.checkedAt) : '—') + ' · <a href="#" id="scBookRe">check the sheet now</a>';
+  else h = '<span class="tag t-info">Loading the sheet…</span>';
+  if (wait) h += ' · <span class="tag t-info">' + wait + ' save' + (wait === 1 ? '' : 's') + ' still being sent: already in these figures</span>';
+  if (bad) h += ' · <span class="tag t-bad">' + bad + ' save' + (bad === 1 ? '' : 's') + ' not saved: in these figures, but not in the sheet</span>';
   el.innerHTML = h;
 }
-$('scBook').addEventListener('click', e => { if (e.target.id === 'scBookRe') { e.preventDefault(); scLoadBook(scDraft().date, true); } });
+const hmNow2 = t => { const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+$('scBook').addEventListener('click', e => { if (e.target.id === 'scBookRe') { e.preventDefault(); syncNow(); } });
 
 /* ── one item's figures on the count date ── */
 function scCalc(prod, loc, date, before, b) {
-  b = b || SC.book[date];
+  b = b || scBook(date);
   const k = norm(prod), li = SC_L[loc];
   if (!b) { const now = stockAt(prod, loc); return { ok: false, start: now, sys: now, day: [], near: [], dayIn: 0, dayOut: 0, end: now }; }
   const all = b.idx.get(k) || [], day = all.filter(e => e.loc === loc && e.date === date);
@@ -2505,11 +2567,11 @@ function scCalc(prod, loc, date, before, b) {
 }
 const scCore = n => norm(n).replace(/^wc\s+/, '').replace(/\s*lite$/, '').replace(/\s+/g, '');
 function scSiblings(prod) { const c = scCore(prod), k = norm(prod); return S.products.filter(p => scCore(p.p) === c && norm(p.p) !== k).map(p => p.p); }
-const scDesc = e => (e.s > 0 ? '+' : '−') + fmtN(e.q) + ' ' + esc(e.type || '?') + (e.god ? ' (' + esc(e.god) + ')' : '') + ' · ' + e.dir + ' row ' + e.row;
+const scDesc = e => (e.s > 0 ? '+' : '−') + fmtN(e.q) + ' ' + esc(e.type || '?') + (e.god ? ' (' + esc(e.god) + ')' : '') + ' · ' + (e.local ? e.dir + ' <span class="tag t-info">not in the sheet yet</span>' : e.dir + ' row ' + e.row);
 const scEntry = (D, date) => D > 0 ? 'STOCK IN +' + fmtN(D) + ' · Stock Correction · ' + date : 'STOCK OUT ' + fmtN(-D) + ' · Stock correction · ' + date;
 // Possible reasons for a difference D = physical − stock at count. Each one is a single change that would make it match.
 function scWhy(prod, loc, date, D, before, c, counted, b) {
-  b = b || SC.book[date]; const out = [];
+  b = b || scBook(date); const out = [];
   if (!b || !D) return out;
   const eq = (x, y) => Math.abs(x - y) < 1e-6, t = scDn(date);
   c.day.forEach(e => {
@@ -2561,7 +2623,6 @@ function scInit() {
   $('scCat').innerHTML = '<option value="">All categories</option>' + order.map(c => '<option' + (c === cur ? ' selected' : '') + '>' + esc(c) + '</option>').join('');
   document.querySelectorAll('#scLoc button').forEach(b => b.classList.toggle('on', b.dataset.l === SC.loc));
   const d = scDraft(scLocs()[0]); $('scDate').value = d.date || todayStr(); $('scNote').value = d.note || '';
-  scLoadBook(d.date);
 }
 function scRender() {
   $('scEnter').hidden = SC.view !== 'enter'; $('scDiff').hidden = SC.view !== 'diff';
@@ -2677,7 +2738,7 @@ $('scQ').addEventListener('input', scRenderRows);
 $('scDate').addEventListener('input', e => {
   const date = e.target.value.trim();
   scLocs().forEach(l => { const d = scDraft(l); d.date = date; scSaveDraft(d, l); });
-  if (scOkDate(date)) { scLoadBook(date); scRenderRows(); } else scBookLine();
+  if (scOkDate(date)) scRenderRows(); else scBookLine();
 });
 $('scNote').addEventListener('input', () => { scLocs().forEach(l => { const d = scDraft(l); d.note = $('scNote').value; scSaveDraft(d, l); }); });
 // A button that needs a second press within 5 s (no pop-up boxes)
@@ -2700,25 +2761,27 @@ $('scSave').onclick = async () => {
   if (!locs.length || SC.busy) return;
   const date = scDraft(locs[0]).date;
   if (!scOkDate(date)) { $('scMsg').textContent = 'Count date must be DD-MM-YYYY'; return; }
-  if (!SC.book[date]) { $('scMsg').textContent = 'The stock on ' + date + ' is not loaded yet' + (SC.bookErr ? ': ' + SC.bookErr : '. Wait a moment and press Save count again.'); scLoadBook(date); return; }
+  if (!scBook(date)) { $('scMsg').textContent = 'The sheet is not loaded yet. Wait a moment and press Save count again.'; return; }
   SC.busy = true; $('scSave').disabled = true; $('scMsg').textContent = 'Saving count…';
   const done = [];
   try {
     for (const loc of locs) {
       const d = scDraft(loc), items = Object.values(d.items);
-      if (!SC.book[d.date]) throw new Error('The stock on ' + d.date + ' (' + loc + ') is not loaded yet; try again.');
+      if (!scBook(d.date)) throw new Error('The sheet is not loaded yet; try again.');
       if (!d.id) { d.id = 'C' + d.date.split('-').reverse().join('').slice(2) + '-' + loc + '-' + Date.now().toString(36).slice(-4).toUpperCase(); scSaveDraft(d, loc); }
       const rows = items.map(x => {
         const c = scCalc(x.prod, loc, d.date, d.before);
         return { prod: x.prod, phys: x.phys, sys: c.sys, start: c.start,
           before: c.day.filter(e => d.before[e.key]).map(e => e.key).join(','),
-          day: c.day.map(e => (e.s > 0 ? '+' : '-') + e.q + ' ' + e.type + (e.god ? ' (' + e.god + ')' : '') + ' ' + e.dir + ' row ' + e.row + (d.before[e.key] ? ' [before]' : '')).join('; ') };
+          day: c.day.map(e => (e.s > 0 ? '+' : '-') + e.q + ' ' + e.type + (e.god ? ' (' + e.god + ')' : '') + ' ' + e.dir + (e.local ? ' (new)' : ' row ' + e.row) + (d.before[e.key] ? ' [before]' : '')).join('; ') };
       });
       const j = await api('countSave', { count: { id: d.id, date: d.date, loc, note: d.note, rows } });
       if (!j.ok) throw new Error((/unknown action/i.test(j.error || '') ? 'The sheet script is older than ' + SHEET_SCRIPT + '. Paste the new Code.gs and deploy a new version.' : j.error) + (done.length ? ' (' + done.join(', ') + ' saved; ' + loc + ' still on this device)' : ''));
       scSaveDraft({ date: SC.loc === 'ALL' ? d.date : todayStr(), note: '', items: {}, before: {} }, loc);
+      if (SC.list && j.first && !j.again) rows.forEach((r, i) => SC.list.push({ r: j.first + i, id: d.id, date: d.date, loc, prod: r.prod, sys: r3(r.sys), phys: r3(r.phys), diff: r3(r.phys - r.sys),
+        by: j.by || S.user || '', note: d.note || '', status: 'Open', batch: '', sAt: '', start: r.start, before: r.before, day: r.day }));
+      else SC.list = null;
       done.push(loc + ' ' + d.id + (j.again ? ' (already in the sheet)' : ': ' + j.rows + ' items, ' + j.diffs + ' differ'));
-      SC.list = null;
     }
     $('scMsg').textContent = 'Saved ' + done.join(' · ') + '. See Differences & corrections.';
   } catch (e) { $('scMsg').textContent = e.message === 'Failed to fetch' ? 'Could not reach the sheet script. The count is still on this device; try again.' : e.message; }
@@ -2728,22 +2791,25 @@ $('scView').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   SC.view = b.dataset.v; scRender(); if (SC.view === 'diff' && !SC.list) scLoad();
 });
-async function scLoad() {
-  if (!S.token || SC.busy) return;
-  SC.busy = true; const keep = $('scMsg').textContent; $('scMsg').textContent = 'Loading counts…';
+async function scLoad(quiet) {
+  if (!S.token || (SC.busy && !quiet)) return;
+  if (quiet && SC.listBusy) return;
+  SC.listBusy = true; if (!quiet) SC.busy = true;
+  const keep = $('scMsg').textContent; if (!quiet) $('scMsg').textContent = 'Loading counts…';
   try {
     const j = await api('countList', {});
     if (!j.ok) throw new Error(/unknown action/i.test(j.error || '') ? 'The sheet script is older than ' + SHEET_SCRIPT + '. Paste the new Code.gs and deploy a new version.' : j.error);
-    SC.list = j.rows; SC.sel.clear(); $('scMsg').textContent = j.rows.length ? (/saving|loading/i.test(keep) ? '' : keep) : 'No counts saved yet';
-  } catch (e) { $('scMsg').textContent = e.message === 'Failed to fetch' ? 'Could not reach the sheet script.' : e.message; }
-  finally { SC.busy = false; scRender(); }
+    const sel = SC.sel; SC.list = j.rows; SC.sel = quiet ? new Set([...sel].filter(r => j.rows.some(x => x.r === r && x.status !== 'Corrected'))) : new Set();
+    if (!quiet) $('scMsg').textContent = j.rows.length ? (/saving|loading/i.test(keep) ? '' : keep) : 'No counts saved yet';
+  } catch (e) { if (!quiet) $('scMsg').textContent = e.message === 'Failed to fetch' ? 'Could not reach the sheet script.' : e.message; }
+  finally { SC.listBusy = false; if (!quiet) SC.busy = false; if (!quiet || (curTab === 'count' && SC.view === 'diff')) scRender(); }
 }
 // A saved count's "why": the same reasons as when entering, from the stock book of its date and the ticks saved with it
 function scSavedWhy(x, group) {
   if (x.diff === 0 || x.status === 'Corrected' || x.status === 'Ignored') return '';
   if (x.start == null) return '<span class="muted small">Counted before v2.7.5: tool stock is the stock when it was typed</span>';
-  const b = SC.book[x.date];
-  if (!b) { scLoadBook(x.date); return '<span class="muted small">…</span>'; }
+  const b = scBook(x.date);
+  if (!b) return '<span class="muted small">…</span>';
   const before = {}; (x.before || '').split(',').filter(Boolean).forEach(k => { before[k] = true; });
   const c = scCalc(x.prod, x.loc, x.date, before, b);
   const counted = new Map(group.map(g => [norm(g.prod), g.diff]));
@@ -2796,7 +2862,7 @@ $('scList').addEventListener('change', e => {
 });
 ['scSt', 'scDLoc', 'scSame'].forEach(id => $(id).addEventListener('change', () => { SC.sel.clear(); scRenderList(); }));
 $('scDQ').addEventListener('input', scRenderList);
-$('scReload').onclick = () => { SC.book = {}; scLoad(); };
+$('scReload').onclick = () => { scLoad(); };
 async function scMark(status) {
   const pick = SC.list.filter(x => SC.sel.has(x.r) && (status === 'Ignored' ? x.status === 'Open' : x.status === 'Ignored'));
   if (!pick.length || SC.busy) return;
@@ -2804,10 +2870,11 @@ async function scMark(status) {
   try {
     const j = await api('countMark', { status, rows: pick.map(x => ({ r: x.r, prod: x.prod })) });
     if (!j.ok) throw new Error(j.error);
+    pick.forEach(x => { x.status = status; }); SC.sel.clear(); scRenderList();   // shown at once; the list is read again quietly
     $('scMsg').textContent = j.marked + ' item(s) marked ' + status;
   } catch (e) { $('scMsg').textContent = e.message; }
   finally { SC.busy = false; }
-  scLoad();
+  scLoad(true);
 }
 $('scIgnore').onclick = () => scMark('Ignored');
 $('scReopen').onclick = () => scMark('Open');
@@ -2828,11 +2895,11 @@ async function scDoCorrect(pick, date) {
     const j = await api('countCorrect', { cid, date, rows: pick.map(x => ({ r: x.r, prod: x.prod })) });
     if (!j.ok) throw new Error(/Correction date must be/.test(j.error || '') && !date ? 'The sheet script is older than ' + SHEET_SCRIPT + ': type a correction date, or paste the new Code.gs and deploy a new version.' : j.error);
     SC.cid = null; SC.cidSig = null; SC.sel.clear();
+    const at = nowStr(); pick.forEach(x => { x.status = 'Corrected'; x.batch = j.batch || x.batch; x.sAt = at; }); scRenderList();   // shown at once
     $('scMsg').textContent = (j.again ? 'Already saved' : j.rows + ' Stock correction row(s) saved') + ' (batch ' + j.batch + '). Copy them to the original sheet from Copy to original sheet.' + (j.warn ? ' ' + j.warn : '');
-    SC.book = {}; loadAll({ quiet: true });
-  } catch (e) { $('scMsg').textContent = e.message === 'Failed to fetch' ? 'Could not reach the sheet script. Press Make correction again; it will not save twice.' : e.message; }
+    loadAll({ quiet: true, after: () => scLoad(true) });   // the new rows into the tool, then the count list read again quietly
+  } catch (e) { $('scMsg').textContent = e.message === 'Failed to fetch' ? 'Could not reach the sheet script. Press Make correction again; it will not save twice.' : e.message; scLoad(true); }
   finally { SC.busy = false; }
-  scLoad();
 }
 
 /* ───────── COPY TO THE ORIGINAL SHEET ─────────
@@ -3077,7 +3144,7 @@ function applyTheme(t) {
 }
 let theme = recall('theme') || 'auto'; applyTheme(theme);
 $('themeBtn').onclick = () => { theme = THEMES[(THEMES.indexOf(theme) + 1) % 3]; store('theme', theme); applyTheme(theme); };
-$('refresh').onclick = () => loadAll({ full: true });   // the button always reads the whole sheet again
+$('refresh').onclick = () => syncNow(false);   // send waiting saves, read what is new, update the app if there is a new version
 
 setupDrop('loadDrop', 'loadFile', onLoadFile);
 $('prodDate').addEventListener('input', () => { if ($('prodDate').value.length === 10 || !$('prodDate').value) renderProd(); }); $('loadDate').addEventListener('input', renderLoad);
@@ -3302,7 +3369,8 @@ function apSyncHTML() {
     row('Products', S.products ? S.products.length.toLocaleString('en-IN') : '—') +
     row('Version', 'Entry ' + VERSION + (S.serverVer ? ' · sheet script v' + String(S.serverVer).replace(/^v/, '') : ''));
 }
-function apExtraActs() { return '<button class="b" type="button" id="apReport">Open sync report</button>'; }
+function apExtraActs() { return '<button class="b" type="button" id="apFull">Read the whole sheet again</button><button class="b" type="button" id="apReport">Open sync report</button>'; }
+document.addEventListener('click', e => { if (e.target.closest('#apFull')) { syncNow(true); setTimeout(() => { try { apRender(); } catch (x) {} }, 1500); } });
 document.addEventListener('click', e => { if (e.target.closest('#apReport')) { apToggle(false); showTab('set'); const a = document.querySelector('[data-ob="report"]'); setTimeout(() => { const h = [...document.querySelectorAll('#t-set h2')].find(x => /sync report/i.test(x.textContent)); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); } });
 
 /* ───────── Install as an app (PWA) + sync panel (click the status pill at the top) ───────── */

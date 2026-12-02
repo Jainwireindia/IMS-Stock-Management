@@ -547,7 +547,7 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
 <script>
 'use strict';
 /* ───────── shell: login, loading the data, theme ───────── */
-const VERSION = 'v1.4.1', SHEET_SCRIPT = 'v2.3.1', ENTRY_URL = 'entry/';
+const VERSION = 'v1.4.3', SHEET_SCRIPT = 'v2.3.1', ENTRY_URL = 'entry/';
 const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwpYrxJhyc5gOd1ZABq3x0vYQdpmr2aixqcKCV8Sjv9Jo3IAdGboRMpHbW9_sSlA1aw/exec';   // new sheet (06-11-2026)
 // the old sheet's address, if a browser still has it saved, is dropped so it uses the new sheet
 try { if (localStorage.getItem('ims.url') === 'https://script.google.com/macros/s/AKfycbws7kmv6v4aR-UvP22BTQS7DtoMMFbrv4aKdbseCPuthXisC3wI7e9U-SOWMU_uDng/exec') localStorage.removeItem('ims.url'); } catch (e) {}
@@ -732,7 +732,7 @@ function logout(msg) {
 }
 $$('logout').onclick = () => logout('');
 
-/* ───────── data: first load, then a check every minute ───────── */
+/* ───────── data: first load, then a check every 30 seconds ───────── */
 // Items whose CURRENT STOCK (WH / BB2 / BB1) is not what their STOCK IN / STOCK OUT rows add up to. When this list changes
 // after "only the new rows" came in, something was edited in the sheet → the whole of STOCK IN / STOCK OUT is read again.
 function mismatchKey(raw) {
@@ -779,7 +779,7 @@ function live(state, note) {
   el.dataset.st = state;
   const base = el.dataset.base || '';
   el.textContent = base + (state === 'busy' ? ' · checking…' : state === 'off' ? ' · offline' + (note ? ' (' + note.slice(0, 50) + ')' : '') : SH.checkedAt ? ' · checked ' + hm(SH.checkedAt) : '') + (note && state === 'ok' ? ' · ' + note : '');
-  el.title = state === 'off' ? 'Could not reach the sheet. Showing the saved copy; it will try again every minute.' : 'The tool checks the sheet for changes every minute.';
+  el.title = state === 'off' ? 'Could not reach the sheet. Showing the saved copy; it will try again every 30 seconds.' : 'The tool checks the sheet for changes every 30 seconds.';
 }
 let syncing = false;
 async function sync(o) {
@@ -830,13 +830,23 @@ function applyData(D, note) {
   live('ok', note);
 }
 $$('newData').onclick = () => { if (SH.pending) { const [D, n] = SH.pending; SH.pending = null; document.activeElement && document.activeElement.blur && document.activeElement.blur(); $$('modal').classList.remove('on'); applyData(D, n); } };
-$$('refresh').onclick = () => sync({ manual: true, full: true });   // the button always reads the whole sheet again
+// ⟳: read what is new in the sheet (the sheet says when everything must be read again), then update the page if a new
+// version is on the site. "Read the whole sheet again" is in the sync panel.
+$$('refresh').onclick = async () => { await sync({ manual: true }); checkAppUpdate(); };
+const cmpVer = (a, b) => { const x = String(a).replace(/^v/, '').split('.').map(Number), y = String(b).replace(/^v/, '').split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
+async function checkAppUpdate() {
+  try {
+    const r = await fetch(location.pathname + '?nv=' + Date.now(), { cache: 'no-store' });
+    const m = /const VERSION = 'v([\d.]+)'/.exec(await r.text());
+    if (m && cmpVer(m[1], VERSION) > 0) { live('busy', 'updating to v' + m[1]); setTimeout(() => location.reload(), 300); }
+  } catch (e) {}
+}
 let loopOn = false;
 function startSyncLoop() {
   if (loopOn) return; loopOn = true;
   setInterval(() => {
     if (SH.pending && !uiBusy()) { const [D, n] = SH.pending; applyData(D, n); }
-    if (document.visibilityState === 'visible' && Date.now() - (SH.checkedAt || 0) >= 58000) sync({});
+    if (document.visibilityState === 'visible' && Date.now() - (SH.checkedAt || 0) >= 29000) sync({});   // every 30 s; an unchanged sheet answers "same" in a moment
   }, 5000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - (SH.checkedAt || 0) >= 30000) sync({}); });
   window.addEventListener('online', () => sync({}));
@@ -859,7 +869,7 @@ function apSyncHTML() {
   const pill = document.getElementById('asOf'), base = (pill && pill.dataset.base) || '—';
   const st = pill && pill.dataset.st;
   return row('Data', apEsc(base)) +
-    row('Last checked', SH.checkedAt ? hm(SH.checkedAt) + ' (every minute)' : '—') +
+    row('Last checked', SH.checkedAt ? hm(SH.checkedAt) + ' (every 30 s)' : '—') +
     row('Connection', !navigator.onLine ? '<span class="tag t-bad">Offline</span>' : st === 'off' ? '<span class="tag t-warn">Sheet not reachable</span>' : st === 'busy' ? 'Checking…' : '<span class="tag t-ok">Connected</span>') +
     row('Products', raw.products ? raw.products.length.toLocaleString('en-IN') : '—') +
     row('Signed in as', apEsc(SH.name || '—') + (SH.role ? ' · ' + apEsc(SH.role) : '')) +
@@ -878,14 +888,14 @@ const apStandalone = () => matchMedia('(display-mode: standalone)').matches || n
 function apInstallHTML() {
   if (apStandalone()) return '<div class="ap-row"><span class="tag t-ok">✓ Installed</span><span class="small">You are using the app.</span></div>';
   if (PWA.installed) return '<div class="ap-row"><span class="tag t-ok">✓ Installed</span><span class="small">Open it from the home screen / start menu.</span></div>';
-  if (PWA.prompt) return '<button class="b p" id="apInstall" type="button">Install ' + PWA_NAME + ' as an app</button><p class="small muted">Adds it to the home screen / start menu; it opens in its own window, like an app.</p>';
+  if (PWA.prompt) return '<button class="b p" id="apInstall" type="button">Install ' + PWA_NAME + ' as an app</button><p class="small muted">One app for the dashboard and the entry tool: it opens in its own window, and moving between them never asks for an update. Right-click (or long-press) the app icon for <b>Stock Entry</b> directly.</p>';
   if (apIOS()) return '<p class="small"><b>iPhone / iPad:</b> open this page in <b>Safari</b> → tap <b>Share</b> (square with an arrow) → <b>Add to Home Screen</b> → <b>Add</b>.</p>';
   return '<p class="small"><b>Android (Chrome):</b> menu <b>⋮</b> → <b>Install app</b> (or <b>Add to Home screen</b>).<br><b>Computer (Chrome / Edge):</b> the install icon at the right end of the address bar, or menu → <b>Install</b>.</p>';
 }
 function apRender() {
   const p = document.getElementById('apPanel'); if (!p || p.hidden) return;
   p.innerHTML = '<div class="ap-h">Sync</div>' + apSyncHTML() +
-    '<div class="ap-acts"><button class="b" id="apRefresh" type="button">Refresh now</button>' + (typeof apExtraActs === 'function' ? apExtraActs() : '') + '</div>' +
+    '<div class="ap-acts"><button class="b" id="apRefresh" type="button">Refresh now</button><button class="b" id="apFull" type="button">Read the whole sheet again</button>' + (typeof apExtraActs === 'function' ? apExtraActs() : '') + '</div>' +
     '<div class="ap-h" style="margin-top:14px">Install as an app</div>' + apInstallHTML();
 }
 function apToggle(force) {
@@ -908,6 +918,7 @@ document.addEventListener('click', async e => {
   const p = document.getElementById('apPanel');
   if (!p || p.hidden) return;
   if (e.target.closest('#apInstall')) { const ev = PWA.prompt; if (!ev) return; ev.prompt(); try { const c = await ev.userChoice; if (c && c.outcome === 'accepted') PWA.installed = true; } catch (x) {} PWA.prompt = null; apRender(); return; }
+  if (e.target.closest('#apFull')) { sync({ manual: true, full: true }); setTimeout(apRender, 1500); return; }
   if (e.target.closest('#apRefresh')) { const b = document.getElementById('refresh'); if (b) b.click(); setTimeout(apRender, 1500); return; }
   if (!e.target.closest('#apPanel')) apToggle(false);
 });
