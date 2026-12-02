@@ -753,7 +753,7 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
 
 <script>
 'use strict';
-const VERSION = 'v2.7.8';
+const VERSION = 'v2.7.9';
 const SHEET_SCRIPT = 'v2.5.1';
 const ORIG_URL = 'https://docs.google.com/spreadsheets/d/1chKSz8QzTCTq6rfvbCcpJd0CsdkzyLIh2w09PBX3nS4/edit';   // the original IMS sheet (MIS)
 const DASH_URL = '../';   // the IMS Stock Dashboard (same site, one folder up)
@@ -2592,7 +2592,11 @@ function scWhy(prod, loc, date, D, before, c, counted, b) {
     const o = counted && counted.get(norm(sp)); if (o != null && eq(o, -D)) out.push('<b>' + esc(sp) + '</b> is off by the opposite (' + sgn(o) + '): an entry may be under the wrong name');
   });
   const lo = (b.low.get(norm(prod)) || [])[SC_L[loc]];
-  if (lo) out.push('Sheet stock went down to ' + fmtN(lo[0]) + ' on ' + lo[1] + ' (30 days before): an entry is missing or under another name');
+  if (lo) {   // the lowest the sheet stock went in the 30 days before the count date (only when it went below 0)
+    const gap = Math.round(t - scDn(lo[1]));
+    out.push('Sheet stock went below 0 before the count: lowest ' + fmtN(lo[0]) + ' on ' + lo[1] + ' (' + gap + ' day' + (gap === 1 ? '' : 's') + ' before the count date)' +
+      (c.start < 0 ? ', still ' + fmtN(c.start) + ' at the start of ' + date : ', back to ' + fmtN(c.start) + ' by the start of ' + date) + '. An entry is missing or under another name.');
+  }
   else if (c.start < 0) out.push('Stock at the start of the day was below 0 (' + fmtN(c.start) + '): an entry is missing or under another name');
   return [...new Set(out)].slice(0, 6);
 }
