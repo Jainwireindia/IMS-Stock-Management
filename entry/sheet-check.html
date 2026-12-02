@@ -259,7 +259,7 @@ h1,h2,h3,h4,th,legend{color:var(--v-head)}
 
 <script>
 "use strict";
-const VERSION = "2.3.4";
+const VERSION = "2.4.0";
 /* =====================================================================
    1. XLSX READER (no library: ZIP + XML read in the browser)
    ===================================================================== */
@@ -330,11 +330,13 @@ async function readWorkbook(buf){
   const stx = await zip.text("xl/styles.xml") || "";
   const fmts = {};
   for(const m of stx.matchAll(/<numFmt\b([^>]*)\/?>/g)) fmts[attr(m[1],"numFmtId")] = attr(m[1],"formatCode");
-  const xfDate = [];
+  const xfDate = [], xfDec = [];   // xfDec: decimals a number format shows (null = General, shows them all)
+  const decOf = id => { const b = {1:0,2:2,3:0,4:2,9:0,10:2,11:2,37:0,38:0,39:2,40:2}; if(id in b) return b[id]; const f = fmts[id]; if(!f) return null;
+    const sec = String(f).split(";")[0].replace(/"[^"]*"/g, "").replace(/\\./g, ""); if(/general/i.test(sec)) return null; const m = sec.match(/\.([0#?]+)/); return m ? m[1].length : (/[0#]/.test(sec) ? 0 : null); };
   const cx = stx.match(/<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/);
   if(cx) for(const m of cx[1].matchAll(/<xf\b([^>]*?)(\/>|>)/g)){
     const id = +(attr(m[1],"numFmtId") || 0);
-    xfDate.push(DATE_IDS.has(id) || isDateFormat(fmts[id]));
+    xfDate.push(DATE_IDS.has(id) || isDateFormat(fmts[id])); xfDec.push(decOf(id));
   }
   return {
     names: sheets.map(s => s.name),
@@ -358,7 +360,7 @@ async function readWorkbook(buf){
           else if(t === "e") v = {err: unxml(raw)}; else { const f = parseFloat(raw); v = isNaN(f) ? unxml(raw) : f; }
         }}
         if(v === null || v === "") { if(!(rows[r] && rows[r][c])) continue; }
-        (rows[r] ||= [])[c] = {v, d: s != null && !!xfDate[+s]};
+        (rows[r] ||= [])[c] = {v, d: s != null && !!xfDate[+s], dec: s != null ? xfDec[+s] : null};
       }
       return rows;
     }
@@ -429,6 +431,7 @@ async function parseFile(buf, fileName){
       const loc = txt(lc), type = txt(tc);
       list.push({r, ds, dateText, product, p: product, pn: normName(product), pl: low(product),
         qty, qtyText, qtyDateFmt: !!(qc && qc.d && typeof qtyRaw === "number"),
+        qtyHidden: !!(qc && !qc.d && typeof qtyRaw === "number" && qc.dec != null && decPlaces(qtyRaw) > qc.dec),   // e.g. 3324.3 in a "0" cell shows 3324
         loc, L: loc.trim().toUpperCase(), type, T: low(type).trim()});
     }
     out[key] = list;
@@ -622,12 +625,15 @@ function healthOf(fAll, fromDs){
   add("amber","qtyDate","Quantity shows as a date",
     "The cell is formatted as a date, so it shows as a date in the sheet. It still counts as the number shown here. Change the cell format to Number.",
     logs.filter(r => r.qtyDateFmt), logCols);
+  add("red","qtyHidden","Quantity shows fewer decimals than it has",
+    "The cell's number format rounds it on screen (e.g. 3324.3 shows as 3324), so copying the cell copies the rounded number. The full number is in the Qty column here. Set the cell to Format → Number → Automatic, or a format with enough decimals.",
+    logs.filter(r => r.qtyHidden), logCols);
   add("amber","qtyBlank","Quantity is blank",
     "The row has a product but no quantity.",
     logs.filter(r => r.product.trim() && r.qty == null && r.qtyText == null), logCols);
   add("amber","qtyNeg","Quantity is negative or zero",
-    "Stock In and Stock Out quantities should be positive numbers.",
-    logs.filter(r => r.qty != null && r.qty <= 0), logCols);
+    "Stock In and Stock Out quantities should be positive numbers. An Opening balance of 0 is fine and is not listed.",
+    logs.filter(r => r.qty != null && r.qty <= 0 && !(r.qty === 0 && /^opening\s*balance$/i.test(String(r.type || "").trim()))), logCols);
   add("amber","dateBad","Date missing or not a real date",
     "Enter the date as DD-MM-YYYY.",
     logs.filter(r => r.ds == null), logCols);
@@ -1036,6 +1042,7 @@ function cellPair(d, field, render){
   if(String(a) === String(b)) return esc(a);
   return `<div class="two-val"><span><small>O</small><span class="diffv">${esc(a)}</span></span><span><small>C</small><span class="diffv">${esc(b)}</span></span></div>`;
 }
+function decPlaces(n){ const t = String(+(+n).toFixed(6)); const i = t.indexOf("."); return i < 0 ? 0 : t.length - i - 1; }
 const showQty = r => r.qty != null ? fmt(r.qty) : (r.qtyText != null ? r.qtyText : "—");
 const showDate = r => r.ds != null ? serialToStr(r.ds) : (r.dateText || "—");
 // Date with the row number beside it, per sheet: "O 01-07-2026 · row 379" / "C 07-01-2026 · row 379"
