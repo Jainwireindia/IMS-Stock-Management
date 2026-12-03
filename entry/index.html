@@ -770,8 +770,8 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
 
 <script>
 'use strict';
-const VERSION = 'v2.8.1';
-const SHEET_SCRIPT = 'v2.5.1';
+const VERSION = 'v2.8.2';
+const SHEET_SCRIPT = 'v2.5.2';
 const ORIG_URL = 'https://docs.google.com/spreadsheets/d/1chKSz8QzTCTq6rfvbCcpJd0CsdkzyLIh2w09PBX3nS4/edit';   // the original IMS sheet (MIS)
 const DASH_URL = '../';   // the IMS Stock Dashboard (same site, one folder up)
 const LOCS = ['WH', 'BB2', 'BB1'];
@@ -1335,7 +1335,22 @@ const PM = (() => {
   const wcName = (mm, ft, lite) => 'WC ' + (+mm) + 'mmx' + (+ft) + 'ft' + (lite ? ' lite' : '');
   const RE_ROLL = /(\d+(?:\.\d+)?)\s*\.?\s*mm\s*x\s*(\d+(?:\.\d+)?)\s*(?:ft|feet)\s*[=\-–:]?\s*(\d+(?:\.\d+)?)\s*(?:roll|rolls|r\b)/i;
   const RE_KG = /\(\s*(\d+(?:\.\d+)?)\s*\.?\s*(?:kg)?\s*\)/i;   // (65.kg) · (58.500)
-  const RE_WIRE = /^(\d+(?:\.\d+)?)\s*\.?\s*mm\s*[=\-–:]?\s*\(?\s*(\d+(?:\.\d+)?)\s*\.?\s*kg/i;
+  const RE_WIRE = /^(\d+(?:\.\d+)?)\s*\.?\s*(?:mm\s*[=\-–:]?|[=\-–:])\s*\(?\s*(\d+(?:\.\d+)?)\s*\.?\s*kg/i;   // 2mm =545kg · 1.8=364kg
+  // newer style: "2mm lite 5ft=15 Roll" · "2mm 4ft normal=1 Roll" · "2.2 lite 5ft=1 Roll" (words between, mm may be left out)
+  const RE_ROLL2 = /^(\d+(?:\.\d+)?)\s*\.?\s*(?:mm)?(?![\d.])([^\d=]*?)(\d+(?:\.\d+)?)\s*(?:ft|feet)\b([^\d=]*?)[=\-–:]\s*(\d+(?:\.\d+)?)\s*(?:roll|rolls|r\b)/i;
+  function rollOf(line) {
+    let m = RE_ROLL.exec(line);
+    if (m) return [m[0], m[1], m[2], m[3]];   // [match, mm, ft, rolls]
+    m = RE_ROLL2.exec(line);
+    if (m && +m[1] > 0 && +m[1] <= 6 && +m[3] > 0 && +m[3] <= 10) return [m[0], m[1], m[3], m[5]];
+    return null;
+  }
+  // a line that is only a weight: (65.kg) · (59.100) · 58kg · 57.3kg · (38. 800kg)
+  function kgLine(line) {
+    const t = line.replace(/(\d)\.\s+(\d)/g, '$1.$2').trim();
+    const m = /^\(\s*(\d+(?:\.\d+)?)\s*\.?\s*(?:kg|kgs)?\.?\s*\)$/i.exec(t) || /^(\d+(?:\.\d+)?)\s*\.?\s*(?:kg|kgs)\.?$/i.exec(t);
+    return m ? num(m[1]) : null;
+  }
 
   // Splits the pasted text into messages: a message starts at a line with "production"
   function blocks(text) {
@@ -1344,7 +1359,7 @@ const PM = (() => {
     for (const raw of lines) {
       const line = clean(raw);
       if (!line) continue;
-      if (/production/i.test(line)) {
+      if (/production/i.test(line) && !/^no\s*production\b/i.test(line)) {   // "No Production" under a team is not a new message
         cur = { header: line, date: dateIn(line) || pendDate, lines: [] }; pendDate = ''; out.push(cur); continue;
       }
       const d = dateIn(line);
@@ -1391,7 +1406,7 @@ const PM = (() => {
         continue;
       }
       if (/wire\s*used/i.test(line)) { mode = 'wire'; lastRoll = null; continue; }
-      if (/coil/i.test(line) && !RE_ROLL.test(line)) { mode = 'coil'; lastRoll = null; continue; }
+      if (/coil/i.test(line) && !rollOf(line)) { mode = 'coil'; lastRoll = null; continue; }
       if (/^(off|stop|stopped|no production|idle)\b/i.test(line)) { const mc = res.machines.filter(x => x.shift === b.shift && x.machine === machine).pop(); if (mode === 'machine' && mc) mc.off = true; continue; }
       if (mode === 'wire') {   // only compared with rolls × kg; never a stock row
         m = RE_WIRE.exec(line);
@@ -1403,15 +1418,17 @@ const PM = (() => {
         if (k && wPend) { res.wires.push({ loc: 'BB2', shift: b.shift, mm: wPend.mm, kg: num(k[1]), lite: wPend.lite, raw: wPend.raw + ' ' + line }); wPend = null; continue; }
         continue;
       } else {
-        m = RE_ROLL.exec(line);
+        m = rollOf(line);
         if (m) {
           const lite = /lite/i.test(line);
           const it = { loc: 'BB2', shift: b.shift, mm: +m[1], ft: +m[2], count: num(m[3]), lite, raw: line, src: bb2Name(m[1], m[2], lite, cfg), wc: wcName(m[1], m[2], lite) };
           if (mode === 'coil') { it.kind = 'coil'; }
-          else { it.kind = 'bb2m'; it.machine = machine || 'M-2'; const k = RE_KG.exec(line); it.perKg = k ? num(k[1]) : null; const mc = res.machines.find(x => x.shift === b.shift && x.machine === it.machine); if (mc) mc.off = false; }
+          else { it.kind = 'bb2m'; it.machine = machine || 'M-2'; const k = RE_KG.exec(line) || /(\d+(?:\.\d+)?)\s*kg\b/i.exec(line.slice(line.search(/roll/i))); it.perKg = k ? num(k[1]) : null; const mc = res.machines.find(x => x.shift === b.shift && x.machine === it.machine); if (mc) mc.off = false; }
           res.items.push(it); lastRoll = it; continue;
         }
-        m = RE_KG.exec(line);
+        const kgv = kgLine(line);
+        if (kgv != null && lastRoll && lastRoll.kind === 'coil') continue;   // coiled rolls: the weight is not needed
+        m = kgv != null ? [null, kgv] : RE_KG.exec(line);
         if (m && lastRoll && lastRoll.kind === 'bb2m' && lastRoll.perKg == null) { lastRoll.perKg = num(m[1]); if (/lite/i.test(line) && !lastRoll.lite) { lastRoll.lite = true; lastRoll.src = bb2Name(lastRoll.mm, lastRoll.ft, true, cfg); lastRoll.wc = wcName(lastRoll.mm, lastRoll.ft, true); } continue; }
       }
       if (/\d/.test(line)) res.notes.push({ shift: b.shift, loc: 'BB2', line, why: 'not understood' });
