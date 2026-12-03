@@ -2,7 +2,7 @@
   "name": "IMS Stock Dashboard",
   "short_name": "IMS Stock",
   "description": "Jain Wire Netting, Angamaly: stock dashboard, reports and the stock entry tool for WH, BB2 and BB1.",
-  "id": "./",
+  "id": "/IMS-Stock-Management/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

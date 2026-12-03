@@ -165,6 +165,23 @@ select.short{border-color:var(--bad);box-shadow:inset 0 -3px 0 var(--bad)}
 .sctab button.lnk{background:none;border:0;padding:0;cursor:pointer;font:inherit;color:inherit;text-align:inherit}
 .sctab button.lnk:hover{text-decoration:underline}
 .sctab tr.scsub td{border-top-color:transparent}
+/* phones: each item a small card (product on top, the figures labelled, Physical on the same line) */
+@media (max-width:640px){
+  .sctab thead{display:none}
+  .sctab,.sctab tbody{display:block;width:100%}
+  .sctab tbody tr:not(.scdrow){display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:10px 2px;border-bottom:1px solid var(--line)}
+  .sctab tbody tr.scsub{padding-top:2px}
+  .sctab td{display:inline-flex;align-items:center;gap:5px;border:0!important;padding:0!important;text-align:left!important;min-width:0}
+  .sctab td[data-l]::before{content:attr(data-l);font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;margin-right:5px}
+  .sctab td.scp{display:block;flex:1 1 calc(100% - 40px);font-weight:600}
+  .sctab td.scp.scsame{display:none}
+  .sctab td.scc{flex:0 0 auto}
+  .sctab td.scw{display:block;flex:1 0 100%}
+  .sctab td.scg b{font-size:13px}
+  .sctab input.q{width:88px;padding:6px 8px}
+  .sctab tr.scdrow{display:block} .sctab tr.scdrow td{display:block;padding:8px 10px!important}
+  #scRows .tw{overflow-x:visible}
+}
 .sctab tr.scdrow td{background:var(--soft,rgba(0,0,0,.03));padding:8px 12px}
 .scdet .scent{display:flex;gap:8px;align-items:center;padding:2px 0;font-size:13px}
 ul.scwhy{margin:4px 0 0 18px;padding:0;font-size:12.5px} ul.scwhy li{margin:2px 0}
@@ -753,7 +770,7 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
 
 <script>
 'use strict';
-const VERSION = 'v2.7.9';
+const VERSION = 'v2.8.1';
 const SHEET_SCRIPT = 'v2.5.1';
 const ORIG_URL = 'https://docs.google.com/spreadsheets/d/1chKSz8QzTCTq6rfvbCcpJd0CsdkzyLIh2w09PBX3nS4/edit';   // the original IMS sheet (MIS)
 const DASH_URL = '../';   // the IMS Stock Dashboard (same site, one folder up)
@@ -2089,7 +2106,7 @@ document.addEventListener('click', e => {
   else if (a === 'loc') r[t.dataset.f || 'loc'] = t.dataset.l;
   else if (a === 'basis') { r.basis = t.dataset.b; if (!r.part) r.qty = qtyFor(r); }
   else if (a === 'split' && g === 'load') { const k = splitLoadRow(rows, i); rerender(g); const q = document.querySelector('#loadTable input[data-f=qty][data-i="' + k + '"]'); if (q) { q.focus(); q.select(); } return; }
-  else if (a === 'newp') { r.adding = true; r.newErr = ''; r.newName = cleanNewName(r.src || ''); const top = (r.sugg || [])[0]; r.newCat = top && prodObj(top.p) ? prodObj(top.p).c : ''; }
+  else if (a === 'newp') { r.adding = true; r.newErr = ''; r.newName = nameCase(cleanNewName(r.src || '')); const top = (r.sugg || [])[0]; r.newCat = top && prodObj(top.p) ? prodObj(top.p).c : ''; }
   else if (a === 'newcancel') r.adding = false;
   else if (a === 'newsave') { addProduct(g, r); return; }
   rerender(g);
@@ -2103,28 +2120,45 @@ function catField(r, at) {
     (isNew || r.catNew ? '<div class="small muted">A new category is added to the list in HELPER SHEET column G. Check the list first, so "SPL Chainlink" and "Spl ChainLink" do not become two.</div>' : '');
 }
 function cleanNewName(s) { return String(s).replace(/\((?:check|confirm)[^)]*\)/ig, '').replace(/\s+/g, ' ').trim(); }
-async function addProduct(g, r) {
-  const card = document.querySelector('[data-g="' + g + '"][data-f="newName"]');
+// Capitals for a new product name, the way the product list writes each word ("ch" → "Ch", "wc" → "WC", "gi" → as most
+// names have it). A word not in the list gets a capital first letter. Parts with digits (100x100x3mmx4x5) stay as typed.
+function nameCase(s) {
+  if (!S.caseMap || S.caseMapN !== S.products.length) {
+    const cnt = new Map();
+    S.products.forEach(p => String(p.p).split(/\s+/).forEach(w => {
+      if (!/^[A-Za-z][A-Za-z.&'-]*$/.test(w)) return;
+      const k = w.toLowerCase(); let m = cnt.get(k); if (!m) cnt.set(k, m = new Map()); m.set(w, (m.get(w) || 0) + 1);
+    }));
+    S.caseMap = new Map(); cnt.forEach((m, k) => S.caseMap.set(k, [...m.entries()].sort((a, b) => b[1] - a[1])[0][0])); S.caseMapN = S.products.length;
+  }
+  return String(s || '').split(' ').map(w => {
+    if (!w || /\d/.test(w) || !/[A-Za-z]/.test(w)) return w;
+    const hit = S.caseMap.get(w.toLowerCase()); if (hit) return hit;
+    if (w.length <= 3 && w === w.toUpperCase()) return w;   // typed in capitals on purpose (GI, MS, HB…)
+    return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+  }).join(' ');
+}
+// A new product goes into the outbox like a save: it is in the tool at once and is sent to HELPER SHEET in the background,
+// before any save after it (those saves use the new name). Sent twice or already there: the sheet script uses the one there.
+function addProduct(g, r) {
   r.newName = (r.newName || '').replace(/\s+/g, ' ').trim(); r.newCat = (r.newCat || '').replace(/\s+/g, ' ').trim();
   if (r.newCat && catHit(r.newCat)) r.newCat = catHit(r.newCat);   // same category, other spelling → the list's spelling
   if (!r.newName || !r.newCat) { r.newErr = 'Fill in both the product name and the category.'; rerender(g); return; }
   if (canon(r.newName)) { r.prod = canon(r.newName); r.how = 'manual'; r.adding = false; rerender(g); return; }
-  r.newBusy = true; r.newErr = ''; rerender(g);
-  try {
-    const j = await api('addProduct', { name: r.newName, category: r.newCat, src: r.src || '', newCategory: !catHit(r.newCat) });
-    r.newBusy = false;
-    if (!j.ok) { r.newErr = j.error; rerender(g); return; }
-    if (j.category) r.newCat = j.category;
-    if (j.newCategory && !catHit(r.newCat)) { S.cats.push(r.newCat); if (S.catList) S.catList.push(r.newCat); $('dlc').insertAdjacentHTML('beforeend', '<option value="' + esc(r.newCat) + '">'); }
-    r.catNew = false;
-    if (!prodObj(j.name)) addLocalProduct({ c: r.newCat, p: j.name, WH: 0, BB1: 0, BB2: 0, tot: 0, st: '', nw: true });
-    if (j.again) setTimeout(() => loadAll({ quiet: true }), 300);   // it was already in the sheet (sent twice, or added on another PC): get its real stock
-    r.prod = j.name; r.how = 'manual'; r.adding = false;
-    if (g === 'prod' && wantsWire(r) && r.wireHow !== 'manual') { Object.assign(r, resolveWire(r)); if (r.sec) typedKg(r); }
-    // other rows with the same name in this grid get it too
-    gridRows(g).forEach(o => { if (o !== r && !o.skip && norm(o.src) === norm(r.src) && (!o.prod || o.how === 'new' || o.how === 'suggested')) { o.prod = j.name; o.how = 'manual'; } });
-    rerender(g);
-  } catch (e) { r.newBusy = false; r.newErr = e.message; rerender(g); }
+  const newCategory = !catHit(r.newCat);
+  const it = { cid: newCid(), kind: 'newprod', created: nowStr(), label: 'New product · ' + r.newName + ' (' + r.newCat + ')', rowsN: 1, state: 'waiting',
+    payload: { name: r.newName, category: r.newCat, src: r.src || '', newCategory, rows: [] } };
+  OB.items.push(it); obStore(); applyLocal(it);
+  r.newErr = ''; r.catNew = false; r.prod = r.newName; r.how = 'manual'; r.adding = false;
+  if (g === 'prod' && wantsWire(r) && r.wireHow !== 'manual') { Object.assign(r, resolveWire(r)); if (r.sec) typedKg(r); }
+  // other rows with the same name in this grid get it too
+  gridRows(g).forEach(o => { if (o !== r && !o.skip && norm(o.src) === norm(r.src) && (!o.prod || o.how === 'new' || o.how === 'suggested')) { o.prod = r.newName; o.how = 'manual'; } });
+  rerender(g); obRender(); obSync();
+}
+function addLocalNew(it) {   // the new product in this browser's lists until the sheet has it
+  const pl = it.payload; if (!S.products || prodObj(pl.name)) return;
+  if (pl.newCategory && !catHit(pl.category)) { S.cats.push(pl.category); if (S.catList) S.catList.push(pl.category); }
+  addLocalProduct({ c: pl.category, p: pl.name, WH: 0, BB1: 0, BB2: 0, tot: 0, st: '', nw: true });
 }
 
 /* ───────── saving ───────── */
@@ -2155,6 +2189,7 @@ const KIND_LABEL = { production: 'Production', loading: 'Loading list', quick: '
 // Show a save in the tool right away (stock, negatives, learned names)
 function applyLocal(it) {
   if (!S.log) return; S.logGen = (S.logGen || 0) + 1;
+  if (it.kind === 'newprod') { addLocalNew(it); return; }
   it.payload.rows.forEach(r => {
     S.log[r.dir].push([null, r.date, r.prod, r.qty, r.loc, r.type, 0, r.gd || '', it.cid]);
     const p = prodObj(r.prod); if (p) { const d = r.dir === 'IN' ? r.qty : -r.qty; p[r.loc] = r3((p[r.loc] || 0) + d); p.tot = r3((p.tot || 0) + d); }
@@ -2168,6 +2203,7 @@ function applyLocal(it) {
 }
 function unapplyLocal(it) {
   if (!S.log) return; S.logGen = (S.logGen || 0) + 1;
+  if (it.kind === 'newprod') return;
   for (const dir of ['IN', 'OUT']) S.log[dir] = S.log[dir].filter(r => r[8] !== it.cid);
   it.payload.rows.forEach(r => { const p = prodObj(r.prod); if (p) { const d = r.dir === 'IN' ? -r.qty : r.qty; p[r.loc] = r3((p[r.loc] || 0) + d); p.tot = r3((p.tot || 0) + d); } });
 }
@@ -2207,10 +2243,35 @@ function doSave(kind, payload, msgEl, btn, onDone, doneEl) {
   obRender(); obSync();
 }
 
+async function obSendProduct(it) {
+  OB.busy = true; it.state = 'sending'; obRender();
+  try {
+    const pl = it.payload;
+    const j = await api('addProduct', { name: pl.name, category: pl.category, src: pl.src, newCategory: pl.newCategory });
+    if (j.ok) {
+      it.state = 'done';
+      if (j.newCategory && !catHit(pl.category)) { S.cats.push(pl.category); if (S.catList) S.catList.push(pl.category); }
+      SYNCLOG.add({ k: 'ok', msg: 'new product ' + pl.name + (j.again ? ' (already in the sheet)' : ''), n: 1 });
+      obForget([it.cid]); OB.items = OB.items.filter(i => i !== it); OB.tries = 0; OB.lastErr = '';
+      if (S.loading) S.reloadAfter = true;
+    } else if (/busy|lock|timed? ?out/i.test(j.error || '')) throw new Error(j.error);
+    else { it.state = 'error'; it.error = j.error + ' Saves after it that use this name will fail until it is added.'; }
+  } catch (e) {
+    it.state = 'waiting'; OB.tries++; OB.lastErr = e.message === 'Failed to fetch' ? 'No connection to the sheet' : e.message;
+    OB.busy = false; obStore(); obRender();
+    OB.timer = setTimeout(obSync, Math.min(60000, 2000 * Math.pow(2, OB.tries - 1)));
+    return;
+  }
+  OB.busy = false; obStore(); obRender(); if (curTab === 'home') renderHome();
+  OB.timer = setTimeout(obSync, 50);   // then the saves after it
+}
 async function obSync() {
   clearTimeout(OB.timer);
   if (OB.busy || !S.token || !S.url) return;
-  const send = OB.items.filter(i => i.state === 'waiting').slice(0, 10);
+  const first = OB.items.find(i => i.state === 'waiting');
+  if (first && first.kind === 'newprod') return obSendProduct(first);
+  const send = [];
+  for (const i of OB.items) { if (i.state !== 'waiting') continue; if (i.kind === 'newprod' || send.length >= 10) break; send.push(i); }   // saves after a new product wait for it
   if (!send.length) { obRender(); return; }
   OB.busy = true; send.forEach(i => { i.state = 'sending'; }); obRender();
   try {
@@ -2647,11 +2708,11 @@ function scRowHTML(p, loc, d, counted) {
   let why = '<span class="muted">—</span>';
   if (D === 0) why = '<span class="tag t-ok">matches</span>';
   else if (D != null) why = '<button class="lnk" data-scx="' + esc(p.p) + '"' + at + '><span class="small">' + esc(scEntry(D, d.date).split(' · ')[0]) + '</span> ' + (hints.length ? '<span class="tag t-warn">' + hints.length + ' possible reason' + (hints.length === 1 ? '' : 's') + '</span>' : '<span class="tag t-ok">no other mistake found</span>') + '</button>';
-  let h = '<tr data-scrow="' + esc(p.p) + '"' + at + (all && loc !== 'WH' ? ' class="scsub"' : '') + '><td>' + (all && loc !== 'WH' ? '<span class="muted small">〃</span>' : esc(p.p) + '<div class="muted small">' + esc(p.c || '') + '</div>') + '</td>' +
-    (all ? '<td><b>' + loc + '</b></td>' : '') +
-    '<td class="n">' + (c.ok ? fmtN(c.start) : '<span class="muted" title="Stock in the tool now">' + fmtN(c.start) + '*</span>') + '</td><td class="n">' + dayTxt + '</td><td class="n"><b>' + fmtN(c.sys) + '</b></td>' +
-    '<td class="n"><input class="q" data-sc="' + esc(p.p) + '"' + at + ' inputmode="decimal" value="' + (it ? it.phys : '') + '"></td>' +
-    '<td class="n">' + scDiffCell(D) + '</td><td>' + why + '</td></tr>';
+  let h = '<tr data-scrow="' + esc(p.p) + '"' + at + (all && loc !== 'WH' ? ' class="scsub"' : '') + '><td class="scp' + (all && loc !== 'WH' ? ' scsame' : '') + '">' + (all && loc !== 'WH' ? '<span class="muted small">〃</span>' : esc(p.p) + '<div class="muted small">' + esc(p.c || '') + '</div>') + '</td>' +
+    (all ? '<td class="scg" data-l="Godown"><b>' + loc + '</b></td>' : '') +
+    '<td class="n" data-l="Start of day">' + (c.ok ? fmtN(c.start) : '<span class="muted" title="Stock in the tool now">' + fmtN(c.start) + '*</span>') + '</td><td class="n" data-l="That day">' + dayTxt + '</td><td class="n" data-l="Stock at count"><b>' + fmtN(c.sys) + '</b></td>' +
+    '<td class="n" data-l="Physical"><input class="q" data-sc="' + esc(p.p) + '"' + at + ' inputmode="decimal" value="' + (it ? it.phys : '') + '"></td>' +
+    '<td class="n" data-l="Difference">' + scDiffCell(D) + '</td><td class="scw">' + why + '</td></tr>';
   if (open) h += '<tr class="scdrow"><td colspan="' + (all ? 8 : 7) + '">' + scDetail(p.p, loc, d.date, d.before, c, D, hints, true) + '</td></tr>';
   return h;
 }
@@ -2840,10 +2901,10 @@ function scRenderList() {
       '<div class="tw"><table class="sctab"><thead><tr><th></th><th>Product</th><th class="n">Stock at count</th><th class="n">Physical</th><th class="n">Difference</th><th>Correction entry</th><th>Why</th><th class="n">Stock now</th><th>Status</th></tr></thead><tbody>' +
       shown.map(x => {
         const now = stockAt(x.prod, x.loc), can = x.diff !== 0 && x.status !== 'Corrected';
-        return '<tr class="' + (x.status === 'Open' ? '' : 'done') + '"><td>' + (can ? '<input type="checkbox" data-scr="' + x.r + '"' + (SC.sel.has(x.r) ? ' checked' : '') + '>' : '') + '</td><td>' + esc(x.prod) +
-          (x.day ? '<div class="muted small">That day: ' + esc(x.day) + '</div>' : '') + '</td><td class="n">' + fmtN(x.sys) + (x.start != null ? '<div class="muted small">start ' + fmtN(x.start) + '</div>' : '') + '</td><td class="n">' + fmtN(x.phys) + '</td>' +
-          '<td class="n">' + scDiffCell(x.diff) + '</td><td class="small">' + (x.diff ? esc(scEntry(x.diff, x.date)) : '') + '</td><td class="small">' + scSavedWhy(x, g) + '</td><td class="n">' + fmtN(now) + '</td>' +
-          '<td>' + (x.status === 'Corrected' ? '<span class="tag t-ok" title="Batch ' + esc(x.batch) + '">Corrected</span> <span class="muted small">' + esc(x.sAt) + '</span>' : x.status === 'Ignored' ? '<span class="tag">Ignored</span>' : x.diff === 0 ? '' : '<span class="tag t-warn">Open</span>' + (x.undone ? ' <span class="muted small">correction undone</span>' : '')) + '</td></tr>';
+        return '<tr class="' + (x.status === 'Open' ? '' : 'done') + '"><td class="scc">' + (can ? '<input type="checkbox" data-scr="' + x.r + '"' + (SC.sel.has(x.r) ? ' checked' : '') + '>' : '') + '</td><td class="scp">' + esc(x.prod) +
+          (x.day ? '<div class="muted small">That day: ' + esc(x.day) + '</div>' : '') + '</td><td class="n" data-l="Stock at count">' + fmtN(x.sys) + (x.start != null ? '<div class="muted small">start ' + fmtN(x.start) + '</div>' : '') + '</td><td class="n" data-l="Physical">' + fmtN(x.phys) + '</td>' +
+          '<td class="n" data-l="Difference">' + scDiffCell(x.diff) + '</td><td class="small scw" data-l="Correction">' + (x.diff ? esc(scEntry(x.diff, x.date)) : '') + '</td><td class="small scw" data-l="Why">' + scSavedWhy(x, g) + '</td><td class="n" data-l="Stock now">' + fmtN(now) + '</td>' +
+          '<td data-l="Status">' + (x.status === 'Corrected' ? '<span class="tag t-ok" title="Batch ' + esc(x.batch) + '">Corrected</span> <span class="muted small">' + esc(x.sAt) + '</span>' : x.status === 'Ignored' ? '<span class="tag">Ignored</span>' : x.diff === 0 ? '' : '<span class="tag t-warn">Open</span>' + (x.undone ? ' <span class="muted small">correction undone</span>' : '')) + '</td></tr>';
       }).join('') + '</tbody></table></div></div>';
   }
   $('scList').innerHTML = h || '<div class="card"><p class="muted">Nothing to show' + (st ? ' with status ' + st : '') + '.</p></div>';
