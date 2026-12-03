@@ -220,7 +220,21 @@ textarea.copybox{width:100%;min-height:200px;border:1px solid var(--line);border
   .drops,.files{grid-template-columns:1fr}
   .kv{grid-template-columns:1fr 1fr}
 }
-@media (max-width:520px){.checks,.what{grid-template-columns:1fr}.verdict{grid-template-columns:1fr}.issue summary{grid-template-columns:auto minmax(0,1fr) auto}.issue .chev{display:none}}
+/* phones (v2.5.0): each table row a small card — the first cell (or the product) on top, the rest as "label value" pairs */
+@media (max-width:640px){
+  .tbl-wrap{overflow-x:visible}
+  .tbl-wrap table,.tbl-wrap tbody{display:block;width:100%}
+  .tbl-wrap thead{display:none}
+  .tbl-wrap tbody tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .tbl-wrap td{display:inline-flex;align-items:baseline;gap:5px;border:0!important;padding:0!important;text-align:left!important;min-width:0;max-width:100%}
+  .tbl-wrap td[data-l]:not([data-l=""])::before{content:attr(data-l);font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap;text-transform:none;letter-spacing:0}
+  .tbl-wrap td.prod{display:block;flex:1 0 100%;order:-1;font-weight:700}
+  .tbl-wrap td.prod::before{display:none!important}
+  .tbl-wrap td[data-e]{display:none!important}
+  .two-val>span{white-space:nowrap}
+  .tbl-wrap td .two-val{display:inline-flex;flex-direction:column;gap:2px}
+}
+@media (max-width:520px){.checks,.what{grid-template-columns:1fr}.verdict{grid-template-columns:1fr}.issue summary{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:12px 14px}.issue summary>.pill{grid-column:1/-1;justify-self:start}.issue .chev{display:none}}
 
 :root[data-theme="light"]{color-scheme:only light}
 :root[data-theme="dark"]{color-scheme:only dark}
@@ -259,7 +273,7 @@ h1,h2,h3,h4,th,legend{color:var(--v-head)}
 
 <script>
 "use strict";
-const VERSION = "2.4.0";
+const VERSION = "2.5.0";
 /* =====================================================================
    1. XLSX READER (no library: ZIP + XML read in the browser)
    ===================================================================== */
@@ -803,6 +817,17 @@ $("#collapseBtn").addEventListener("click", () => { $("#app").classList.toggle("
 try{ setTheme(localStorage.getItem("ims-check-theme") || "auto"); if(localStorage.getItem("ims-check-col")) $("#app").classList.add("collapsed"); }catch(e){ setTheme("auto"); }
 
 /* ---------- views ---------- */
+// labels for the phone layout: each cell gets its column header as data-l (and data-e when it is empty)
+function labelTables(root){
+  root.querySelectorAll(".tbl-wrap table").forEach(t => {
+    const hs = [...t.querySelectorAll("thead th")].map(h => h.textContent.trim()); if(!hs.length) return;
+    t.querySelectorAll("tbody tr").forEach(tr => [...tr.children].forEach((td, i) => {
+      td.setAttribute("data-l", hs[i] || ""); if(!td.textContent.trim()) td.setAttribute("data-e", ""); else td.removeAttribute("data-e");
+      if(/^product$/i.test(hs[i] || "") || (i === 0 && /^(original|product|row)$/i.test(hs[0]) === false && /prod/.test(td.className))) td.classList.add("prod");
+    }));
+  });
+}
+new MutationObserver(() => { const v = document.getElementById("view"); if(v) labelTables(v); }).observe(document.getElementById("view") || document.body, {childList:true, subtree:true});
 function render(){
   renderNav();
   const v = S.view, el = $("#view");

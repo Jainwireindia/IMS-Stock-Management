@@ -165,6 +165,23 @@ select.short{border-color:var(--bad);box-shadow:inset 0 -3px 0 var(--bad)}
 .sctab button.lnk{background:none;border:0;padding:0;cursor:pointer;font:inherit;color:inherit;text-align:inherit}
 .sctab button.lnk:hover{text-decoration:underline}
 .sctab tr.scsub td{border-top-color:transparent}
+/* phones: each item a small card (product on top, the figures labelled, Physical on the same line) */
+@media (max-width:640px){
+  .sctab thead{display:none}
+  .sctab,.sctab tbody{display:block;width:100%}
+  .sctab tbody tr:not(.scdrow){display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:10px 2px;border-bottom:1px solid var(--line)}
+  .sctab tbody tr.scsub{padding-top:2px}
+  .sctab td{display:inline-flex;align-items:center;gap:5px;border:0!important;padding:0!important;text-align:left!important;min-width:0}
+  .sctab td[data-l]::before{content:attr(data-l);font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;margin-right:5px}
+  .sctab td.scp{display:block;flex:1 1 calc(100% - 40px);font-weight:600}
+  .sctab td.scp.scsame{display:none}
+  .sctab td.scc{flex:0 0 auto}
+  .sctab td.scw{display:block;flex:1 0 100%}
+  .sctab td.scg b{font-size:13px}
+  .sctab input.q{width:88px;padding:6px 8px}
+  .sctab tr.scdrow{display:block} .sctab tr.scdrow td{display:block;padding:8px 10px!important}
+  #scRows .tw{overflow-x:visible}
+}
 .sctab tr.scdrow td{background:var(--soft,rgba(0,0,0,.03));padding:8px 12px}
 .scdet .scent{display:flex;gap:8px;align-items:center;padding:2px 0;font-size:13px}
 ul.scwhy{margin:4px 0 0 18px;padding:0;font-size:12.5px} ul.scwhy li{margin:2px 0}
@@ -753,8 +770,8 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
 
 <script>
 'use strict';
-const VERSION = 'v2.8.0';
-const SHEET_SCRIPT = 'v2.5.1';
+const VERSION = 'v2.8.2';
+const SHEET_SCRIPT = 'v2.5.2';
 const ORIG_URL = 'https://docs.google.com/spreadsheets/d/1chKSz8QzTCTq6rfvbCcpJd0CsdkzyLIh2w09PBX3nS4/edit';   // the original IMS sheet (MIS)
 const DASH_URL = '../';   // the IMS Stock Dashboard (same site, one folder up)
 const LOCS = ['WH', 'BB2', 'BB1'];
@@ -1318,7 +1335,22 @@ const PM = (() => {
   const wcName = (mm, ft, lite) => 'WC ' + (+mm) + 'mmx' + (+ft) + 'ft' + (lite ? ' lite' : '');
   const RE_ROLL = /(\d+(?:\.\d+)?)\s*\.?\s*mm\s*x\s*(\d+(?:\.\d+)?)\s*(?:ft|feet)\s*[=\-–:]?\s*(\d+(?:\.\d+)?)\s*(?:roll|rolls|r\b)/i;
   const RE_KG = /\(\s*(\d+(?:\.\d+)?)\s*\.?\s*(?:kg)?\s*\)/i;   // (65.kg) · (58.500)
-  const RE_WIRE = /^(\d+(?:\.\d+)?)\s*\.?\s*mm\s*[=\-–:]?\s*\(?\s*(\d+(?:\.\d+)?)\s*\.?\s*kg/i;
+  const RE_WIRE = /^(\d+(?:\.\d+)?)\s*\.?\s*(?:mm\s*[=\-–:]?|[=\-–:])\s*\(?\s*(\d+(?:\.\d+)?)\s*\.?\s*kg/i;   // 2mm =545kg · 1.8=364kg
+  // newer style: "2mm lite 5ft=15 Roll" · "2mm 4ft normal=1 Roll" · "2.2 lite 5ft=1 Roll" (words between, mm may be left out)
+  const RE_ROLL2 = /^(\d+(?:\.\d+)?)\s*\.?\s*(?:mm)?(?![\d.])([^\d=]*?)(\d+(?:\.\d+)?)\s*(?:ft|feet)\b([^\d=]*?)[=\-–:]\s*(\d+(?:\.\d+)?)\s*(?:roll|rolls|r\b)/i;
+  function rollOf(line) {
+    let m = RE_ROLL.exec(line);
+    if (m) return [m[0], m[1], m[2], m[3]];   // [match, mm, ft, rolls]
+    m = RE_ROLL2.exec(line);
+    if (m && +m[1] > 0 && +m[1] <= 6 && +m[3] > 0 && +m[3] <= 10) return [m[0], m[1], m[3], m[5]];
+    return null;
+  }
+  // a line that is only a weight: (65.kg) · (59.100) · 58kg · 57.3kg · (38. 800kg)
+  function kgLine(line) {
+    const t = line.replace(/(\d)\.\s+(\d)/g, '$1.$2').trim();
+    const m = /^\(\s*(\d+(?:\.\d+)?)\s*\.?\s*(?:kg|kgs)?\.?\s*\)$/i.exec(t) || /^(\d+(?:\.\d+)?)\s*\.?\s*(?:kg|kgs)\.?$/i.exec(t);
+    return m ? num(m[1]) : null;
+  }
 
   // Splits the pasted text into messages: a message starts at a line with "production"
   function blocks(text) {
@@ -1327,7 +1359,7 @@ const PM = (() => {
     for (const raw of lines) {
       const line = clean(raw);
       if (!line) continue;
-      if (/production/i.test(line)) {
+      if (/production/i.test(line) && !/^no\s*production\b/i.test(line)) {   // "No Production" under a team is not a new message
         cur = { header: line, date: dateIn(line) || pendDate, lines: [] }; pendDate = ''; out.push(cur); continue;
       }
       const d = dateIn(line);
@@ -1374,7 +1406,7 @@ const PM = (() => {
         continue;
       }
       if (/wire\s*used/i.test(line)) { mode = 'wire'; lastRoll = null; continue; }
-      if (/coil/i.test(line) && !RE_ROLL.test(line)) { mode = 'coil'; lastRoll = null; continue; }
+      if (/coil/i.test(line) && !rollOf(line)) { mode = 'coil'; lastRoll = null; continue; }
       if (/^(off|stop|stopped|no production|idle)\b/i.test(line)) { const mc = res.machines.filter(x => x.shift === b.shift && x.machine === machine).pop(); if (mode === 'machine' && mc) mc.off = true; continue; }
       if (mode === 'wire') {   // only compared with rolls × kg; never a stock row
         m = RE_WIRE.exec(line);
@@ -1386,15 +1418,17 @@ const PM = (() => {
         if (k && wPend) { res.wires.push({ loc: 'BB2', shift: b.shift, mm: wPend.mm, kg: num(k[1]), lite: wPend.lite, raw: wPend.raw + ' ' + line }); wPend = null; continue; }
         continue;
       } else {
-        m = RE_ROLL.exec(line);
+        m = rollOf(line);
         if (m) {
           const lite = /lite/i.test(line);
           const it = { loc: 'BB2', shift: b.shift, mm: +m[1], ft: +m[2], count: num(m[3]), lite, raw: line, src: bb2Name(m[1], m[2], lite, cfg), wc: wcName(m[1], m[2], lite) };
           if (mode === 'coil') { it.kind = 'coil'; }
-          else { it.kind = 'bb2m'; it.machine = machine || 'M-2'; const k = RE_KG.exec(line); it.perKg = k ? num(k[1]) : null; const mc = res.machines.find(x => x.shift === b.shift && x.machine === it.machine); if (mc) mc.off = false; }
+          else { it.kind = 'bb2m'; it.machine = machine || 'M-2'; const k = RE_KG.exec(line) || /(\d+(?:\.\d+)?)\s*kg\b/i.exec(line.slice(line.search(/roll/i))); it.perKg = k ? num(k[1]) : null; const mc = res.machines.find(x => x.shift === b.shift && x.machine === it.machine); if (mc) mc.off = false; }
           res.items.push(it); lastRoll = it; continue;
         }
-        m = RE_KG.exec(line);
+        const kgv = kgLine(line);
+        if (kgv != null && lastRoll && lastRoll.kind === 'coil') continue;   // coiled rolls: the weight is not needed
+        m = kgv != null ? [null, kgv] : RE_KG.exec(line);
         if (m && lastRoll && lastRoll.kind === 'bb2m' && lastRoll.perKg == null) { lastRoll.perKg = num(m[1]); if (/lite/i.test(line) && !lastRoll.lite) { lastRoll.lite = true; lastRoll.src = bb2Name(lastRoll.mm, lastRoll.ft, true, cfg); lastRoll.wc = wcName(lastRoll.mm, lastRoll.ft, true); } continue; }
       }
       if (/\d/.test(line)) res.notes.push({ shift: b.shift, loc: 'BB2', line, why: 'not understood' });
@@ -2691,11 +2725,11 @@ function scRowHTML(p, loc, d, counted) {
   let why = '<span class="muted">—</span>';
   if (D === 0) why = '<span class="tag t-ok">matches</span>';
   else if (D != null) why = '<button class="lnk" data-scx="' + esc(p.p) + '"' + at + '><span class="small">' + esc(scEntry(D, d.date).split(' · ')[0]) + '</span> ' + (hints.length ? '<span class="tag t-warn">' + hints.length + ' possible reason' + (hints.length === 1 ? '' : 's') + '</span>' : '<span class="tag t-ok">no other mistake found</span>') + '</button>';
-  let h = '<tr data-scrow="' + esc(p.p) + '"' + at + (all && loc !== 'WH' ? ' class="scsub"' : '') + '><td>' + (all && loc !== 'WH' ? '<span class="muted small">〃</span>' : esc(p.p) + '<div class="muted small">' + esc(p.c || '') + '</div>') + '</td>' +
-    (all ? '<td><b>' + loc + '</b></td>' : '') +
-    '<td class="n">' + (c.ok ? fmtN(c.start) : '<span class="muted" title="Stock in the tool now">' + fmtN(c.start) + '*</span>') + '</td><td class="n">' + dayTxt + '</td><td class="n"><b>' + fmtN(c.sys) + '</b></td>' +
-    '<td class="n"><input class="q" data-sc="' + esc(p.p) + '"' + at + ' inputmode="decimal" value="' + (it ? it.phys : '') + '"></td>' +
-    '<td class="n">' + scDiffCell(D) + '</td><td>' + why + '</td></tr>';
+  let h = '<tr data-scrow="' + esc(p.p) + '"' + at + (all && loc !== 'WH' ? ' class="scsub"' : '') + '><td class="scp' + (all && loc !== 'WH' ? ' scsame' : '') + '">' + (all && loc !== 'WH' ? '<span class="muted small">〃</span>' : esc(p.p) + '<div class="muted small">' + esc(p.c || '') + '</div>') + '</td>' +
+    (all ? '<td class="scg" data-l="Godown"><b>' + loc + '</b></td>' : '') +
+    '<td class="n" data-l="Start of day">' + (c.ok ? fmtN(c.start) : '<span class="muted" title="Stock in the tool now">' + fmtN(c.start) + '*</span>') + '</td><td class="n" data-l="That day">' + dayTxt + '</td><td class="n" data-l="Stock at count"><b>' + fmtN(c.sys) + '</b></td>' +
+    '<td class="n" data-l="Physical"><input class="q" data-sc="' + esc(p.p) + '"' + at + ' inputmode="decimal" value="' + (it ? it.phys : '') + '"></td>' +
+    '<td class="n" data-l="Difference">' + scDiffCell(D) + '</td><td class="scw">' + why + '</td></tr>';
   if (open) h += '<tr class="scdrow"><td colspan="' + (all ? 8 : 7) + '">' + scDetail(p.p, loc, d.date, d.before, c, D, hints, true) + '</td></tr>';
   return h;
 }
@@ -2884,10 +2918,10 @@ function scRenderList() {
       '<div class="tw"><table class="sctab"><thead><tr><th></th><th>Product</th><th class="n">Stock at count</th><th class="n">Physical</th><th class="n">Difference</th><th>Correction entry</th><th>Why</th><th class="n">Stock now</th><th>Status</th></tr></thead><tbody>' +
       shown.map(x => {
         const now = stockAt(x.prod, x.loc), can = x.diff !== 0 && x.status !== 'Corrected';
-        return '<tr class="' + (x.status === 'Open' ? '' : 'done') + '"><td>' + (can ? '<input type="checkbox" data-scr="' + x.r + '"' + (SC.sel.has(x.r) ? ' checked' : '') + '>' : '') + '</td><td>' + esc(x.prod) +
-          (x.day ? '<div class="muted small">That day: ' + esc(x.day) + '</div>' : '') + '</td><td class="n">' + fmtN(x.sys) + (x.start != null ? '<div class="muted small">start ' + fmtN(x.start) + '</div>' : '') + '</td><td class="n">' + fmtN(x.phys) + '</td>' +
-          '<td class="n">' + scDiffCell(x.diff) + '</td><td class="small">' + (x.diff ? esc(scEntry(x.diff, x.date)) : '') + '</td><td class="small">' + scSavedWhy(x, g) + '</td><td class="n">' + fmtN(now) + '</td>' +
-          '<td>' + (x.status === 'Corrected' ? '<span class="tag t-ok" title="Batch ' + esc(x.batch) + '">Corrected</span> <span class="muted small">' + esc(x.sAt) + '</span>' : x.status === 'Ignored' ? '<span class="tag">Ignored</span>' : x.diff === 0 ? '' : '<span class="tag t-warn">Open</span>' + (x.undone ? ' <span class="muted small">correction undone</span>' : '')) + '</td></tr>';
+        return '<tr class="' + (x.status === 'Open' ? '' : 'done') + '"><td class="scc">' + (can ? '<input type="checkbox" data-scr="' + x.r + '"' + (SC.sel.has(x.r) ? ' checked' : '') + '>' : '') + '</td><td class="scp">' + esc(x.prod) +
+          (x.day ? '<div class="muted small">That day: ' + esc(x.day) + '</div>' : '') + '</td><td class="n" data-l="Stock at count">' + fmtN(x.sys) + (x.start != null ? '<div class="muted small">start ' + fmtN(x.start) + '</div>' : '') + '</td><td class="n" data-l="Physical">' + fmtN(x.phys) + '</td>' +
+          '<td class="n" data-l="Difference">' + scDiffCell(x.diff) + '</td><td class="small scw" data-l="Correction">' + (x.diff ? esc(scEntry(x.diff, x.date)) : '') + '</td><td class="small scw" data-l="Why">' + scSavedWhy(x, g) + '</td><td class="n" data-l="Stock now">' + fmtN(now) + '</td>' +
+          '<td data-l="Status">' + (x.status === 'Corrected' ? '<span class="tag t-ok" title="Batch ' + esc(x.batch) + '">Corrected</span> <span class="muted small">' + esc(x.sAt) + '</span>' : x.status === 'Ignored' ? '<span class="tag">Ignored</span>' : x.diff === 0 ? '' : '<span class="tag t-warn">Open</span>' + (x.undone ? ' <span class="muted small">correction undone</span>' : '')) + '</td></tr>';
       }).join('') + '</tbody></table></div></div>';
   }
   $('scList').innerHTML = h || '<div class="card"><p class="muted">Nothing to show' + (st ? ' with status ' + st : '') + '.</p></div>';
