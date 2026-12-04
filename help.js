@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   if (window.IMSHelp) return;
-  const HELP_VERSION = '1.1.2';
+  const HELP_VERSION = '1.1.3';
 
   const APPS = { all: 'Start here', items: 'Item Master', entry: 'Entry tool', dash: 'Dashboard', check: 'Sheet Check' };
   const k = s => '<kbd>' + s + '</kbd>';
@@ -288,7 +288,12 @@
 
   /* ===== SHEET CHECK ===== */
   { id: 'c-overview', app: 'check', title: 'Sheet Check', short: 'Are the original IMS sheet and the tool sheet the same?', body:
-    '<h4>Quick check (no downloads)</h4>' + steps(['Press <b>Open original CURRENT STOCK ↗</b>.', 'Click the box at the very top-left of that sheet (select all) → ' + k('Ctrl+C') + '.', 'Click the box in Sheet Check → ' + k('Ctrl+V') + '. It is compared with the tool sheet at once: <b>Match</b>, or the products / godowns that differ.']) +
+    '<h4>Quick check (no downloads)</h4>' + steps(['Press <b>CURRENT STOCK ↗</b>, <b>STOCK IN ↗</b> or <b>STOCK OUT ↗</b> to open that tab of the original sheet.', 'Click the box at the very top-left of that sheet (select all) → ' + k('Ctrl+C') + '.', 'Click the box in Sheet Check → ' + k('Ctrl+V') + '. It works out which tab it is and compares it with the same tab of the tool sheet at once.']) +
+    list(['<b>CURRENT STOCK</b>: <b>Match</b>, or the products / godowns that differ.',
+      '<b>STOCK IN / STOCK OUT</b>: every entry is matched, like the full check (15,000 rows take a second): Missing in Original, Qty differs, Name differs and so on, with the row numbers of both sheets. Click a kind to see only those; <b>Copy rows for Original</b> gives the missing rows ready to paste.',
+      'If it guesses the tab wrong, press <b>Compare as STOCK IN</b> / <b>STOCK OUT</b>.',
+      '<b>Check entries from</b> (below, under Full check) also limits the quick check to entries from that date.',
+      'Copy from row 1 (select all does that), so the row numbers are right. A quantity the original shows rounded (3324 for 3324.3) is compared as shown — the full check reads the real number.']) +
     '<h4>Full check (when the quick check shows differences)</h4>' + steps(['Download both Google Sheets as Excel: File → Download → Microsoft Excel (.xlsx).', 'Drop both files on the page (both at once is fine; it works out which is which). Nothing is uploaded — the files are read on this computer only.', 'Read the <b>Summary</b> and follow <b>What to do</b>.']) +
     tip('Sheet Check is for staff admins and opens from the entry tool (side menu → Sheet check).') },
   { id: 'c-results', app: 'check', title: 'Reading the results', short: 'Summary, Stock In / Out differences, Current Stock, Helper Sheet, paste-ready rows.', body:

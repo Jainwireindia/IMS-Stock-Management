@@ -277,7 +277,7 @@ a.hlink::before{content:"?";display:inline-grid;place-items:center;width:15px;he
 <script src="../help.js" defer></script>
 <script>
 "use strict";
-const VERSION = "2.6.0";
+const VERSION = "2.7.0";
 // Help (help.js, F1): the topic of the page on screen
 window.IMS_HELP_APP = "check";
 try { document.getElementById("scVer").textContent = "v" + VERSION + " · WH · BB2 · BB1"; } catch (e) {}
@@ -736,8 +736,8 @@ function runAll(O, Cp, fromDs){
 }
 
 /* ---------- paste-ready rows: entries missing in one sheet, laid out in the other sheet's column order ---------- */
-function pasteRows(key, to){
-  const R = S.R, list = key === "in" ? R.dIn : R.dOut;
+function pasteRows(key, to, R = S.R){
+  const list = key === "in" ? R.dIn : R.dOut;
   const kinds = to === "O" ? ["onlyC","newerC"] : ["onlyO","newerO"];
   const tf = to === "O" ? R.O : R.C, C = tf.cols[key];
   const rows = list.filter(d => kinds.includes(d.kind)).map(d => to === "O" ? d.c : d.o)
@@ -871,7 +871,7 @@ const qnum = v => { const t = String(v ?? "").replace(/,/g, "").trim(); if(t ===
 function parseStockPaste(text){   // tab-separated rows as copied from Google Sheets
   const lines = text.split(/\r?\n/).map(l => l.split("\t"));
   const hi = lines.findIndex(r => r.some(c => /^\s*product\s*$/i.test(c)) && r.some(c => /wh\s*stock/i.test(c)));
-  if(hi < 0) throw new Error("Could not find the heading row (Product, WH Stock, BB2 Stock, BB1 Stock). Copy the whole CURRENT STOCK tab, including the headings.");
+  if(hi < 0) throw new Error("Could not find the heading row. Copy the whole CURRENT STOCK, STOCK IN or STOCK OUT tab from row 1, including the headings.");
   const h = lines[hi].map(c => low(c).trim()), col = n => h.findIndex(c => c === n);
   const ci = { p: col("product"), WH: col("wh stock"), BB2: col("bb2 stock"), BB1: col("bb1 stock") };
   if([ci.WH, ci.BB2, ci.BB1].some(x => x < 0)) throw new Error("WH Stock, BB2 Stock and BB1 Stock columns are needed.");
@@ -881,6 +881,8 @@ function parseStockPaste(text){   // tab-separated rows as copied from Google Sh
   return m;
 }
 async function quickCheck(text){
+  if(!/\bwh\s*stock\b/i.test(text.slice(0, 20000)) && /\bproduct\b/i.test(text.slice(0, 20000)) && /\bdate\b/i.test(text.slice(0, 20000))) return quickLog(text);
+  QL.res = null; QL.msg = "";
   QC.busy = true; QC.msg = ""; QC.res = null; render();
   try{
     const og = parseStockPaste(text);
@@ -900,14 +902,143 @@ async function quickCheck(text){
   }catch(e){ QC.msg = e.message === "Failed to fetch" ? "Could not reach the tool sheet. Check the internet and try again." : e.message; }
   QC.busy = false; render();
 }
+/* ---------- quick check of STOCK IN / STOCK OUT: paste the original tab (15,000+ rows is fine), compare with the tool sheet ---------- */
+const QL = { busy:false, msg:"", res:null, text:"", dir:null, kinds:null, q:"", links:null, linksAsked:false };
+const MON = {jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+function qDate(s){
+  s = String(s ?? "").trim(); if(!s) return null;
+  let d = parseDateText(s); if(d != null) return d;
+  let m = s.match(/^(\d{1,2})[\s\-\/.]+([A-Za-z]{3,})[\s\-\/.,]+(\d{2,4})$/);
+  if(m && MON[m[2].slice(0,3).toLowerCase()]){ let y = +m[3]; if(y < 100) y += 2000; return ymdToSerial(y, MON[m[2].slice(0,3).toLowerCase()], +m[1]); }
+  m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/); return m ? ymdToSerial(+m[1], +m[2], +m[3]) : null;
+}
+// tab-separated text as Google Sheets copies it (a cell with a line break or tab comes in "quotes")
+function parseTSV(text){
+  const rows = []; let row = [], cell = "", i = 0, q = false; const n = text.length;
+  while(i < n){
+    const ch = text[i];
+    if(q){ if(ch === '"'){ if(text[i+1] === '"'){ cell += '"'; i += 2; continue; } q = false; i++; continue; } cell += ch; i++; continue; }
+    if(ch === '"' && cell === ""){ q = true; i++; continue; }
+    if(ch === "\t"){ row.push(cell); cell = ""; i++; continue; }
+    if(ch === "\n" || ch === "\r"){ row.push(cell); rows.push(row); row = []; cell = ""; if(ch === "\r" && text[i+1] === "\n") i++; i++; continue; }
+    cell += ch; i++;
+  }
+  if(cell !== "" || row.length){ row.push(cell); rows.push(row); }
+  return rows;
+}
+// one log row in the shape the full check uses
+function logEntry(r, dateV, prod, qtyV, loc, type){
+  const product = String(prod ?? ""), dt = String(dateV ?? "").trim();
+  const ds = typeof dateV === "number" ? Math.floor(dateV) : qDate(dt);
+  let qty = null, qtyText = null, qtyDateFmt = false;
+  if(typeof qtyV === "number") qty = qtyV;
+  else { const t = String(qtyV ?? "").replace(/,/g, "").trim();
+    if(/^-?\d*\.?\d+$/.test(t)) qty = Number(t);
+    else if(t){ const dq = qDate(t); if(dq != null){ qty = dq; qtyDateFmt = true; } else qtyText = t; } }
+  loc = String(loc ?? ""); type = String(type ?? "");
+  return {r, ds, dateText: ds == null ? dt : "", product, p: product, pn: normName(product), pl: low(product), qty, qtyText, qtyDateFmt, qtyHidden:false,
+    loc, L: loc.trim().toUpperCase(), type, T: low(type).trim()};
+}
+function parseLogPaste(text){
+  const lines = parseTSV(text);
+  let hi = -1, h = null;
+  for(let i = 0; i < Math.min(12, lines.length); i++){ const x = lines[i].map(c => normName(c)); if(x.includes("product") && x.some(c => c.startsWith("date"))){ hi = i; h = x; break; } }
+  if(hi < 0) throw new Error("Could not find the heading row (Date, Product, QTY, Location, Type). Copy the tab from row 1, including the headings.");
+  const C = {date: colOf(h, x => x.startsWith("date")), prod: colOf(h, x => x === "product"), qty: colOf(h, x => x.startsWith("qty")),
+    loc: colOf(h, x => x.startsWith("location") || x.startsWith("godown")), type: colOf(h, x => x === "type" || x.startsWith("type"))};
+  if(C.qty < 0 || C.loc < 0) throw new Error("QTY or Location column not found under the headings.");
+  const list = []; let inN = 0, outN = 0;
+  for(let i = hi + 1; i < lines.length; i++){
+    const row = lines[i], g = k => C[k] >= 0 ? (row[C[k]] ?? "") : "";
+    if(!String(g("prod")).trim() && !String(g("qty")).trim() && !String(g("date")).trim()) continue;
+    const e = logEntry(i + 1, g("date"), g("prod"), g("qty"), g("loc"), g("type")); list.push(e);
+    const inT = IN_TYPES.includes(e.T) && e.T !== "stock correction", outT = OUT_TYPES.includes(e.T) && e.T !== "stock correction";
+    if(inT) inN++; if(outT) outN++;
+  }
+  if(!list.length) throw new Error("No entries found under the headings.");
+  const qh = h[C.qty] || "";
+  const dir = /\bout\b/.test(qh) ? "out" : /\bin\b/.test(qh) ? "in" : outN > inN ? "out" : inN > outN ? "in" : null;
+  return {list, C, dir};
+}
+async function post(action, extra){
+  let url = TOOL_URL_DEFAULT; try{ url = localStorage.getItem("ims.url") || TOOL_URL_DEFAULT; }catch(e){}
+  const res = await fetch(url, { method:"POST", body: JSON.stringify(Object.assign({ token: SESS.token, action }, extra || {})) });
+  return res.json();
+}
+async function quickLog(text, dir){
+  QC.res = null; QC.msg = "";
+  QL.busy = true; QL.msg = ""; QL.res = null; QL.text = text; QL.kinds = null; QL.q = ""; render();
+  try{
+    const og = parseLogPaste(text);
+    dir = dir || og.dir;
+    if(!dir) throw new Error("Could not tell if this is STOCK IN or STOCK OUT (no Type column?). Press one of the buttons below.");
+    QL.dir = dir;
+    const j = await post("log");
+    if(!j.ok || !j.IN) throw new Error(j.error || "The tool sheet did not send its entries.");
+    // tool sheet row: [sheetRow, date, product, qty, location, type, 1 = qty shown as a date / 2 = text, godown, the text]
+    const tool = j[dir.toUpperCase()].map(x => logEntry(x[0], x[1], x[2], x[6] === 2 ? x[8] : x[3], x[4], x[5]));
+    const keep = r => S.fromDs == null || r.ds == null || r.ds >= S.fromDs;
+    const A = og.list.filter(keep), B = tool.filter(keep);
+    const d = compareLogs(A, B, lastDate(og.list), lastDate(tool));
+    const canon = new Map(); tool.forEach(r => { if(!canon.has(r.pn)) canon.set(r.pn, r.product.trim()); });
+    QL.res = { key: dir, d, nO: og.list.length, nC: tool.length, nA: A.length, nB: B.length, lastO: lastDate(og.list), lastC: lastDate(tool), at: new Date(), fromDs: S.fromDs,
+      R: { [dir === "in" ? "dIn" : "dOut"]: d, O: { cols: {[dir]: og.C}, canon }, C: { cols: {[dir]: {date:0, prod:1, qty:2, loc:3, type:4}}, canon } } };
+  }catch(e){ QL.msg = e.message === "Failed to fetch" ? "Could not reach the tool sheet. Check the internet and try again." : e.message; }
+  QL.busy = false; render();
+}
+// links to the original's tabs (gid) — asked once from the sheet script; without it the sheet opens at its first tab
+async function qlLinks(){
+  if(QL.linksAsked) return; QL.linksAsked = true;
+  try{ const j = await post("links"); if(j.ok && j.links && j.links.orig){ QL.links = j.links.orig; if(S.view === "load") render(); } }catch(e){}
+}
+function origTab(k){
+  if(k === "cs") return OG_STOCK_URL;
+  const L = QL.links, base = OG_STOCK_URL.replace(/[#?].*$/, "");
+  return base + (L && L[k] != null ? "#gid=" + L[k] : "");
+}
+function viewQuickLog(){
+  const r = QL.res, two = n => String(n).padStart(2, "0");
+  if(QL.busy) return `<div class="busy" style="margin-top:10px"><span class="spin"></span>Reading the pasted rows and the tool sheet's entries… (a few seconds for 15,000 rows)</div>`;
+  const again = QL.text ? `<span class="note">Compare as</span> <button class="btn" style="padding:4px 10px;font-size:12.5px" data-qldir="in">STOCK IN</button> <button class="btn" style="padding:4px 10px;font-size:12.5px" data-qldir="out">STOCK OUT</button>` : "";
+  if(QL.msg) return `<div class="err" style="color:var(--red);font-weight:700;margin-top:10px">${esc(QL.msg)}</div>${QL.text ? `<div style="margin-top:8px">${again}</div>` : ""}`;
+  if(!r) return "";
+  const when = two(r.at.getDate()) + "-" + two(r.at.getMonth()+1) + "-" + r.at.getFullYear() + " " + two(r.at.getHours()) + ":" + two(r.at.getMinutes());
+  const title = r.key === "in" ? "STOCK IN" : "STOCK OUT", list = r.d, counts = countKinds(list);
+  const real = list.filter(x => !x.kind.startsWith("newer")).length;
+  const order = ["onlyO","onlyC","name","case","qty","loc","type","date","newerO","newerC"].filter(k => counts[k]);
+  const q = normName(QL.q), kinds = QL.kinds;
+  const rows = list.filter(x => (!kinds || kinds.includes(x.kind)) && (!q || (x.o && x.o.pn.includes(q)) || (x.c && x.c.pn.includes(q))));
+  const pO = pasteRows(r.key, "O", r.R), pC = pasteRows(r.key, "C", r.R), LIMIT = 500;
+  const head = `<div style="margin-top:12px"><span class="pill ${real ? "p-red" : list.length ? "p-slate" : "p-green"}">${real ? real + " difference" + (real > 1 ? "s" : "") : list.length ? "Only newer entries" : "Match"}</span>
+    <span class="note">${title}: ${r.nO.toLocaleString("en-IN")} rows in the original, ${r.nC.toLocaleString("en-IN")} in the tool sheet${r.fromDs != null ? ` · from ${serialToStr(r.fromDs)} (${r.nA.toLocaleString("en-IN")} / ${r.nB.toLocaleString("en-IN")} compared)` : ""} · last entry ${r.lastO != null ? serialToStr(r.lastO) : "—"} / ${r.lastC != null ? serialToStr(r.lastC) : "—"} · ${when}.</span>
+    <div style="margin-top:6px">${again}</div></div>`;
+  if(!list.length) return head + `<p class="note" style="margin-top:8px">Every ${title} entry is the same in both sheets.</p>`;
+  return head + `<div class="row-actions" style="margin-top:10px">
+      ${pO.n ? `<button class="btn" data-qlpaste="O">${ic("copy",16)} Copy ${pO.n} row${pO.n > 1 ? "s" : ""} for Original</button>` : ""}
+      ${pC.n ? `<button class="btn" data-qlpaste="C">${ic("copy",16)} Copy ${pC.n} row${pC.n > 1 ? "s" : ""} for tool sheet</button>` : ""}</div>
+    <textarea class="copybox" id="qlCopy" hidden aria-label="Rows to paste"></textarea>
+    <div class="toolbar" style="margin-top:8px"><div class="chips">
+      <button class="chip ${!kinds ? "on" : ""}" data-qlk="all">All <em>${list.length}</em></button>
+      ${order.map(k => `<button class="chip ${kinds && kinds.includes(k) ? "on" : ""}" data-qlk="${k}" title="${esc(KIND[k].help)}">${KIND[k].short} <em>${counts[k]}</em></button>`).join("")}</div>
+      <input class="search" id="qlQ" type="search" placeholder="Search product…" value="${esc(QL.q)}" aria-label="Search product"></div>
+    ${rows.length ? `<div class="tbl-wrap" style="margin-top:8px;max-height:460px"><table><thead><tr><th>What</th><th>Date · row</th><th>Product</th><th class="num">Qty</th><th>Godown</th><th>Type</th></tr></thead><tbody>
+      ${rows.slice(0, LIMIT).map(x => `<tr><td><span class="pill ${KIND[x.kind].cls}" title="${esc(KIND[x.kind].help)}">${KIND[x.kind].short}</span></td>
+        <td>${dateRows(x)}</td><td class="prod">${cellPair(x, "p", e => e.product)}</td><td class="num">${cellPair(x, "q", showQty)}</td>
+        <td>${cellPair(x, "l", e => e.loc)}</td><td>${cellPair(x, "t", e => e.type)}</td></tr>`).join("")}
+      </tbody></table></div>${rows.length > LIMIT ? `<div class="more">Showing the first ${LIMIT} of ${rows.length}. Use the buttons or search to narrow down.</div>` : ""}`
+    : `<p class="note" style="margin-top:8px">Nothing matches this filter.</p>`}
+    <p class="note" style="margin-top:8px"><b>O</b> = original, <b>C</b> = tool sheet; row = sheet row. A quantity the original shows rounded (e.g. 3324 for 3324.3) is compared as shown.</p>`;
+}
 function viewQuick(){
   const r = QC.res, two = n => String(n).padStart(2, "0");
   const when = r ? two(r.at.getDate()) + "-" + two(r.at.getMonth()+1) + "-" + r.at.getFullYear() + " " + two(r.at.getHours()) + ":" + two(r.at.getMinutes()) : "";
   const fmt = v => typeof v === "number" ? v.toLocaleString("en-IN", { maximumFractionDigits:3 }) : esc(v);
-  return `<div class="card pad" style="margin-bottom:12px"><h3>Quick check: Current Stock only</h3>
-    <p class="sub" style="margin:6px 0 10px">No downloads. <a class="btn" style="padding:4px 10px;font-size:12.5px" href="${OG_STOCK_URL}" target="_blank" rel="noopener">Open original CURRENT STOCK ↗</a>
-      → click the box at the very top-left of the sheet (select all) → <b>Ctrl+C</b> → click the box below → <b>Ctrl+V</b>. It is compared with this tool's sheet straight away.</p>
-    <textarea class="copybox" id="qcBox" style="min-height:70px" placeholder="Paste the original CURRENT STOCK here (Ctrl+V)" aria-label="Original CURRENT STOCK"></textarea>
+  const ob = (k, t) => `<a class="btn" style="padding:4px 10px;font-size:12.5px" href="${origTab(k)}" target="_blank" rel="noopener">${t} ↗</a>`;
+  return `<div class="card pad" style="margin-bottom:12px"><h3>Quick check: Current Stock, Stock In or Stock Out</h3>
+    <p class="sub" style="margin:6px 0 10px">No downloads. Open the original tab: ${ob("cs", "CURRENT STOCK")} ${ob("IN", "STOCK IN")} ${ob("OUT", "STOCK OUT")}
+      → click the box at the very top-left of the sheet (select all) → <b>Ctrl+C</b> → click the box below → <b>Ctrl+V</b>. It works out which tab it is and compares it with this tool's sheet straight away.</p>
+    <textarea class="copybox" id="qcBox" style="min-height:70px" placeholder="Paste the original CURRENT STOCK, STOCK IN or STOCK OUT here (Ctrl+V)" aria-label="Original tab"></textarea>
+    ${viewQuickLog()}
     ${QC.busy ? `<div class="busy" style="margin-top:10px"><span class="spin"></span>Comparing with the tool sheet…</div>` : ""}
     ${QC.msg ? `<div class="err" style="color:var(--red);font-weight:700;margin-top:10px">${esc(QC.msg)}</div>` : ""}
     ${r ? (r.rows.length ? `<div style="margin-top:12px"><span class="pill p-red">${r.rows.length} difference${r.rows.length > 1 ? "s" : ""}</span> <span class="note">${r.n} products compared · ${when}. Download both sheets and run the full check below to see which entries cause them.</span>
@@ -929,7 +1060,7 @@ function viewLoad(){
   };
   return `
   <div class="head"><div><h1>Compare the two IMS sheets</h1>
-    <p class="sub">Quick check: paste the original CURRENT STOCK. Full check: drop both sheets as .xlsx. <a href="#" data-help="c-overview" class="hlink">Help</a></p></div></div>
+    <p class="sub">Quick check: paste an original tab (CURRENT STOCK, STOCK IN or STOCK OUT). Full check: drop both sheets as .xlsx. <a href="#" data-help="c-overview" class="hlink">Help</a></p></div></div>
   ${viewQuick()}
   <div class="card pad" style="margin-bottom:12px"><h3>Full check (download both sheets)</h3><p class="sub" style="margin:6px 0 0">Only needed when the quick check shows a difference, or to check every entry.</p></div>
   <div class="drops">
@@ -1242,6 +1373,19 @@ function bindView(){
       qb.addEventListener("paste", e => { const t = (e.clipboardData || window.clipboardData).getData("text"); if(t){ e.preventDefault(); quickCheck(t); } });
       qb.addEventListener("change", () => { if(qb.value.trim()) quickCheck(qb.value); });
     }
+    qlLinks();
+    el.querySelectorAll("[data-qldir]").forEach(b => b.addEventListener("click", () => quickLog(QL.text, b.dataset.qldir)));
+    el.querySelectorAll("[data-qlk]").forEach(b => b.addEventListener("click", () => {
+      const k = b.dataset.qlk;
+      if(k === "all") QL.kinds = null; else { const cur = QL.kinds || []; QL.kinds = cur.includes(k) ? cur.filter(x => x !== k) : [...cur, k]; if(!QL.kinds.length) QL.kinds = null; }
+      render();
+    }));
+    el.querySelectorAll("[data-qlpaste]").forEach(b => b.addEventListener("click", async () => {
+      const r = QL.res, to = b.dataset.qlpaste, p = pasteRows(r.key, to, r.R);
+      await copyText(p.text, $("#qlCopy"));
+      toast(`${p.n} rows copied — paste in ${to === "O" ? "the original" : "the tool sheet"} › ${TABLBL[r.key]}, column ${p.col} of the first empty row`);
+    }));
+    bindSearch("#qlQ", QL);
     el.querySelectorAll(".drop").forEach(d => {
       const k = d.dataset.slot;
       d.querySelector("input").addEventListener("change", e => takeFiles([...e.target.files], k));
