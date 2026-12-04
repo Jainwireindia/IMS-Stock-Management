@@ -104,7 +104,18 @@ body.collapsed.ingroup #subnav{display:flex}
 #loadQueue .lq button:hover{background:var(--line2);color:var(--ink)}
 tr.bdet>td{background:var(--soft);padding:8px 10px!important}
 .bdet table{font-size:12.5px;width:100%}
+.wsplit{color:var(--brand);font-weight:600;white-space:nowrap}
+a.hlink{font-weight:600;color:var(--brand);white-space:nowrap}
+a.hlink::before{content:"?";display:inline-grid;place-items:center;width:15px;height:15px;margin-right:3px;border-radius:50%;background:var(--brand);color:#fff;font-size:10.5px;font-weight:800;vertical-align:1px}
 .bdet td,.bdet th{white-space:nowrap}
+.bdet td:last-child{white-space:normal;min-width:230px}
+tr.focus>td{box-shadow:inset 0 2px 0 var(--brand),inset 0 -2px 0 var(--brand)}
+.ap-last{display:grid;gap:2px}
+#apPanel .ap-last button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:5px 8px;font:inherit;color:inherit;cursor:pointer;min-height:0}
+#apPanel .ap-last button:hover{background:var(--soft)}
+#apPanel .ap-last button span{display:block;line-height:1.35}
+#apPanel .ap-last button span:first-child{font-size:12px}
+#apPanel .ap-last button span:last-child{font-weight:600;white-space:normal;overflow-wrap:anywhere}
 .bdet .sum{margin:2px 0 8px;font-size:12.5px}
 .bdet tr.iss td{background:var(--warn-bg)}
 #subnav button{border:1px solid var(--line);background:var(--card);padding:5px 13px;border-radius:99px;color:var(--ink);font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
@@ -566,14 +577,14 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
 <section class="tab" id="t-prod">
   <div class="card">
     <h2>1 · Paste the production messages</h2>
-    <p class="muted small">Paste all of the day's messages in one go (BB1 day, BB1 night, BB2 day, BB2 night). BB1 items go into stock as written. BB2: the M-2 / M-3 rolls go into stock as <b>WC</b> rolls (without coiling) and their wire (rolls × kg) comes out of stock. <b>Coiling machine</b> rolls go into stock as the coiled item and the same number of WC rolls comes out (or "No WC").</p>
+    <p class="muted small">Paste all of the day's production messages in one go, then press Read messages. <a href="#" data-help="e-prod" class="hlink">Help</a></p>
     <textarea id="pmText" rows="9" placeholder="Paste the WhatsApp production messages here"></textarea>
     <div class="row" style="margin-top:8px"><button class="b p" id="pmRead">Read messages</button><button class="b" id="pmClear">Clear everything</button><span id="pmMsg" class="small"></span></div>
     <div id="pmFound"></div>
   </div>
   <div class="card">
     <h2>2 · Chainlink and barbed wire (typed from the photos)</h2>
-    <p class="muted small">One line per item: machine, day / night, the name as it goes in the Excel, rolls and total kg. The wire is filled in for you and remembered. <b>Wire kg used</b> starts as the total kg; change it to the kg of wire <b>given</b> from stock that day (only that is taken out of stock), or clear it / type 0 when no new wire was given. A sum works too, e.g. <code>5.2+210.71-10.15</code>.</p>
+    <p class="muted small">One line per chainlink or barbed wire item from the photos. <a href="#" data-help="e-typed" class="hlink">Help</a></p>
     <div class="tw"><table id="ptTable" class="rt"></table></div>
     <div class="row" style="margin-top:8px"><button class="b" data-ptadd="ch1">+ Chainlink M1</button><button class="b" data-ptadd="ch2">+ Chainlink M2</button><button class="b" data-ptadd="barbed">+ Barbed wire</button></div>
   </div>
@@ -597,7 +608,7 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
 <section class="tab" id="t-load">
   <div class="card">
     <h2>Upload a loading list</h2>
-    <p class="muted small">Every item is added to STOCK OUT as type Sales. You only confirm the godown it left from. Several lists can wait here: the first one shows below, and after Save (or Clear) the next one opens. They stay here until you save or clear them, even after closing the tool.</p>
+    <p class="muted small">Drop one or more loading lists; each opens in turn and goes to STOCK OUT as Sales. <a href="#" data-help="e-load" class="hlink">Help</a></p>
     <div class="drop" id="loadDrop"><b>Drop the loading list .xlsx files here</b>or click to choose (one or more files)<input type="file" id="loadFile" accept=".xlsx,.xls" multiple hidden></div>
     <div id="loadQueue"></div>
     <div id="loadMsg"></div>
@@ -626,7 +637,7 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
       <label>Type <select id="qType"></select></label>
       <label>Godown <select id="qLoc"><option>WH</option><option>BB2</option><option>BB1</option></select></label>
     </div>
-    <p class="muted small">Paste lines like <code>1x1x12x5 4mm 20</code> or <code>Gi Wire 2.5mm - 300 kg</code>. The last number on each line is taken as the quantity.</p>
+    <p class="muted small">Paste lines like <code>1x1x12x5 4mm 20</code> (last number = qty), or add rows. <a href="#" data-help="e-quick" class="hlink">Help</a></p>
     <textarea id="qPaste" placeholder="Paste the message here"></textarea>
     <div class="row" style="margin-top:8px"><button class="b" id="qRead">Read lines</button><button class="b" id="qAdd">+ Add empty row</button></div>
     <div id="qMsg"></div>
@@ -646,7 +657,7 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
       <label>From <select id="xFrom"><option>WH</option><option>BB2</option><option>BB1</option></select></label>
       <label>To <select id="xTo"><option>WH</option><option selected>BB2</option><option>BB1</option></select></label>
     </div>
-    <p class="muted small">Paste the transfer message or add rows. From / To above apply to new rows; you can change each row. Between WH, BB2 and BB1 one line writes both rows (STOCK OUT and STOCK IN, each with the other godown in the Godown column). To another branch (Jain EKM, Calicut, Kannur, Office) only the STOCK OUT is written; from a branch only the STOCK IN.</p>
+    <p class="muted small">Paste the transfer message or add rows; one line writes both godowns. <a href="#" data-help="e-xfer" class="hlink">Help</a></p>
     <textarea id="xPaste" placeholder="Paste transfer lines here"></textarea>
     <div class="row" style="margin-top:8px"><button class="b" id="xRead">Read lines</button><button class="b" id="xAdd">+ Add empty row</button></div>
     <div id="xMsg"></div>
@@ -675,7 +686,7 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
         <label>Search<br><input id="scQ" placeholder="Product name" style="width:200px"></label>
         <label>Show<br><select id="scShow"><option value="all">All items</option><option value="stock">Items with stock here</option><option value="counted">Only counted</option><option value="left">Not counted yet</option><option value="diff">Only differences</option><option value="day">Items with entries that day</option></select></label>
       </div>
-      <p class="muted small" style="margin:10px 0 0">Type what is physically in the godown. Leave an item empty if it was not counted; type 0 if there is none. <b>Stock at count</b> = the sheet's stock at the start of the count date + that day's entries you tick as made before the count (open <b>That day</b>). Check after that day's entries are in the sheet. For a difference, <b>Correction · why</b> shows the correction entry and any entry that would explain it (time, date, godown or name mix-up). The count is kept on this device until you press <b>Save count</b>.</p>
+      <p class="muted small" style="margin:10px 0 0">Type what is physically in the godown; empty = not counted, 0 = none. <a href="#" data-help="e-count" class="hlink">Help</a></p>
       <div class="small" id="scBook" style="margin-top:8px"></div>
     </div>
     <div class="card"><div id="scRows"></div></div>
@@ -707,7 +718,7 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
         <button class="b" id="scReopen">Reopen selected</button>
         <button class="b p" id="scCorrect">Make correction</button>
       </div>
-      <p class="muted small" style="margin:8px 0 0"><b>Make correction</b> saves one <b>Stock correction</b> row per item: into STOCK IN when the godown has more than the tool, into STOCK OUT when it has less, dated on its count date (or the correction date if you type one). Check <b>Why</b> first: fix a wrong entry instead where one explains the difference. Then copy them to the original sheet from <b>Copy to original sheet</b>. <b>Ignore</b> keeps the count but makes no correction.</p>
+      <p class="muted small" style="margin:8px 0 0">Check <b>Why</b> first, then <b>Make correction</b> or <b>Ignore</b>. <a href="#" data-help="e-count" class="hlink">Help</a></p>
     </div>
   </div>
 </section>
@@ -724,7 +735,7 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
       <button class="b" id="cpUndo" hidden>Undo last clear</button>
       <span class="muted small" id="cpMsg"></span>
     </div>
-    <p class="muted small" style="margin:10px 0 0">Everything written today in this tool's sheet: saved by the tool, or typed / pasted in the sheet itself. <b>New rows</b>: press Copy, open the same tab in the original IMS sheet, click column A of the first empty row and press Ctrl+V. Copied rows turn faded so you know they are done; you can still copy them again. <b>Changed rows</b> were already in the original sheet: change them there by hand (same row number, if both sheets are in step).</p>
+    <p class="muted small" style="margin:10px 0 0">Today's new rows: press Copy, then paste at the first empty row of the same tab in the original sheet. <a href="#" data-help="e-copy" class="hlink">Help</a></p>
   </div>
   <div id="cpBody"></div>
 </section>
@@ -746,7 +757,7 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
   </div>
   <div class="card">
     <h2>Production messages</h2>
-    <p class="muted small">How the messages are turned into the office Excel. Saved in the sheet, so every PC uses the same.</p>
+    <p class="muted small">How the messages are turned into the office Excel (same on every PC). <a href="#" data-help="e-set" class="hlink">Help</a></p>
     <div style="display:grid;gap:10px;max-width:640px">
       <label>BB2 wire size in the message → size in the Excel name<br><input id="pcMm" style="width:100%" placeholder="2=1.95, 2.2=2.15"></label>
       <label>BB1 teams always listed (shown as "off" when they have no production)<br><input id="pcOff" style="width:100%" placeholder="6"></label>
@@ -755,9 +766,15 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
       <div class="row"><button class="b p" id="pcSave">Save</button><span id="pcMsg"></span></div>
     </div>
   </div>
+  <div class="card" id="wsCard">
+    <h2>Wire split</h2>
+    <p class="muted small">Lite rolls: their kg comes off two wires by these % (also covers the WC roll). <a href="#" data-help="wire-split" class="hlink">Help</a></p>
+    <div class="tw"><table class="rt" id="wsTable"></table></div>
+    <div class="row" style="margin-top:8px"><button class="b" id="wsAdd">+ Add row</button><button class="b p" id="wsSave">Save to sheet</button><span id="wsMsg"></span></div>
+  </div>
   <div class="card">
     <h2>Sync report</h2>
-    <p class="muted small">A plain-text record of every call to the sheet: how long it took, timeouts, refused or failed saves, retries. Copy it and paste it where you need it. Reading it does not affect saving.</p>
+    <p class="muted small">Copy this when something does not save, and send it. <a href="#" data-help="sync" class="hlink">Help</a></p>
     <div class="row"><select id="srRange"><option value="1">Last hour</option><option value="24" selected>Last 24 hours</option><option value="168">Last 7 days</option><option value="0">Everything kept</option></select>
       <label class="small"><input type="checkbox" id="srAll"> include successful calls</label>
       <button class="b p" id="srCopy">Copy report</button><button class="b" id="srClear">Clear log</button><span id="srMsg" class="small"></span></div>
@@ -784,10 +801,11 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
 <datalist id="dlw"></datalist>
 <datalist id="dlc"></datalist>
 
+<script src="../help.js" defer></script>
 <script>
 'use strict';
-const VERSION = 'v2.9.0';
-const SHEET_SCRIPT = 'v2.5.3';
+const VERSION = 'v2.10.0';
+const SHEET_SCRIPT = 'v2.6.0';
 const ORIG_URL = 'https://docs.google.com/spreadsheets/d/1chKSz8QzTCTq6rfvbCcpJd0CsdkzyLIh2w09PBX3nS4/edit';   // the original IMS sheet (MIS)
 const DASH_URL = '../';   // the IMS Stock Dashboard (same site, one folder up)
 const LOCS = ['WH', 'BB2', 'BB1'];
@@ -1052,6 +1070,8 @@ function ingest(a) {
   // Wire used for production (TOOL ALIASES column G): by production name, and by product as a fallback
   S.wires = new Map(); S.wireByProd = new Map();
   for (const al of a.aliases || []) if (al.wire) rememberWire(al.src, al.prod, al.wire);
+  // WIRE SPLIT tab (Sheet Script v2.6.0+): items made from two wires, by item (a row also covers its WC roll)
+  useWsplit(a.wsplit);
   // Varient and item finder tab: other names of each product (wins over older learned names; keeps godown / Nos-Total memory)
   let fv = 0;
   for (const [prod, vars] of a.finder || []) {
@@ -1137,6 +1157,12 @@ function howTag(r) {
   return ({ exact: '<span class="tag t-ok">✓ same name</span>', learned: '<span class="tag t-ok">✓ learned</span>',
     general: '<span class="tag t-info">general name</span>', manual: '<span class="tag t-ok">✓ chosen</span>',
     suggested: '<span class="tag t-warn">check</span>', new: '<span class="tag t-bad">pick name</span>' })[r.how] || '';
+}
+// a repair line: optional item (blank = ignored), quick picks = the items of the same team
+function repairCell(r, i) {
+  return '<input class="pin" list="dlp" data-g="prod" data-i="' + i + '" data-f="prod" value="' + esc(r.prod) + '" placeholder="Blank = ignore · or pick the item to add">' +
+    ((r.sugg || []).length || r.prod ? '<div class="chips">' + (r.sugg || []).slice(0, 4).map(x => '<button class="chip" data-g="prod" data-i="' + i + '" data-act="rpick" data-p="' + esc(x.p) + '">' + esc(x.p) + '</button>').join('') +
+      (r.prod ? '<button class="chip" data-g="prod" data-i="' + i + '" data-act="rpick" data-p="">✕ ignore</button>' : '') + '</div>' : '');
 }
 function prodCell(r, i, grid) {
   const bad = !r.prod ? ' bad' : '';
@@ -1229,6 +1255,24 @@ function rememberWire(src, prod, wire) {
   S.wireByProd.set(pk, cur === undefined || cur === wire ? wire : null);   // null = this product is made from different wires
 }
 function wireParts(w) { return !w || w === '-' ? [] : w.split(/\s*\+\s*/).filter(Boolean); }
+/* Wire split: an item made from two wires (Lite rolls: line wire + cross wire). Its kg comes off both wires by the % in the
+   WIRE SPLIT tab. A row for "17x17x2mmx5 lite" also covers "WC 17x17x2mmx5 lite". Used only at production (M-2 / M-3 WC rolls). */
+const coreItem = n => norm(n).replace(/^wc\s+/, '');
+function useWsplit(list) {
+  S.wsplitRaw = Array.isArray(list) ? list : null;
+  S.wsplit = new Map(); WS = null;
+  for (const x of S.wsplitRaw || []) {
+    const w1 = canon(x.w1), w2 = canon(x.w2);
+    S.wsplit.set(coreItem(x.item), Object.assign({}, x, { w1: w1 || x.w1, w2: w2 || x.w2, p2: x.p1 == null ? null : Math.round((100 - x.p1) * 100) / 100,
+      missing: [w1 ? '' : x.w1, w2 ? '' : x.w2].filter(Boolean), noItem: !canon(x.item) }));
+  }
+}
+
+function splitFor(prod) { if (!prod || !S.wsplit) return null; const x = S.wsplit.get(coreItem(prod)); return x && !x.bad && !x.missing.length ? x : null; }
+const rowSplit = r => (r.k === 'bb2m' || r.k === 'bb1') && !r.skip ? splitFor(r.prod) : null;
+// first wire rounded to 2 decimals, the second = total − first, so the two always add up to the total
+function splitKg(total, x) { const t = Math.round(total * 100) / 100, a = Math.round(t * x.p1) / 100; return [a, Math.round((t - a) * 100) / 100]; }
+const wShort = w => String(w).replace(/^(gi|tata|supreme)\s+wire\s+/i, '');
 function canonWire(text) {
   const t = String(text || '').trim();
   if (!t) return '';
@@ -1292,7 +1336,11 @@ function wcCands(mm, ft, lite) {
   return out.sort((a, b) => a[0] - b[0]).map(x => x[1]);
 }
 const isUseRow = r => r.k === 'coil';   // the "wire" of a coiled roll is the WC roll it was made from (counted in rolls)
-function wireOpen(r) { return r.wireHow === 'suggested' || r.wireHow === 'pick' || !r.wire; }
+function wireOpen(r) {
+  if (rowSplit(r)) return false;
+  if (isUseRow(r) && r.wire && r.wire !== '-' && !wireParts(r.wire).every(x => /^wc\b/i.test(x))) return true;   // coiling only against WC rolls
+  return r.wireHow === 'suggested' || r.wireHow === 'pick' || !r.wire;
+}
 function wireTag(r) {
   return ({ learned: '<span class="tag t-ok">✓ learned</span>', item: '<span class="tag t-ok">✓ same item</span>', manual: '<span class="tag t-ok">✓ chosen</span>', auto: '<span class="tag t-ok">✓ by size</span>',
     suggested: '<span class="tag t-warn">check</span>' })[r.wireHow] || '<span class="tag t-bad">pick wire</span>';
@@ -1391,17 +1439,23 @@ const PM = (() => {
   }
 
   function parseBB1(b, res) {
-    let team = null, last = null;
+    let team = null, last = null, pre = '';
+    const seen = t => { if (!res.teams.some(x => x.loc === 'BB1' && x.shift === b.shift && x.team === t)) res.teams.push({ loc: 'BB1', shift: b.shift, team: t, noProd: false }); };
     for (const line of b.lines) {
       if (/^[-_=.\s]+$/.test(line)) continue;
       let m = /^team\s*[-:]?\s*(\d+)/i.exec(line);
-      if (m) { team = +m[1]; last = null; continue; }
+      if (m) { team = +m[1]; last = null; pre = ''; seen(team); if (/no\s*production/i.test(line)) res.teams[res.teams.length - 1].noProd = true; continue; }
+      if (/^no\s*production\b/i.test(line)) { const t = team || 1; seen(t); res.teams.find(x => x.loc === 'BB1' && x.shift === b.shift && x.team === t).noProd = true; continue; }
+      if (/^ms\.?$/i.test(line)) { pre = 'Ms '; continue; }   // "Ms" alone: the lines under it are MS items
+      m = /^repair(?:ed|ing)?\b\D*(\d+(?:\.\d+)?)\s*(roll|rolls|sheet|sheets|nos|pcs)?/i.exec(line);
+      if (m) { res.items.push({ kind: 'repair', loc: 'BB1', shift: b.shift, team: team || 1, src: 'Repair · ' + m[1] + ' ' + (m[2] || 'nos'), raw: line, count: num(m[1]), perKg: null }); continue; }
       if (/^op\b|^op\.|^operator/i.test(line) || /^scrap/i.test(line)) continue;
       m = /^w(?:t|eight)?\b\s*[.:\-–=]*\s*(\d+(?:\.\d+)?)/i.exec(line);
       if (m && last) { last.perKg = num(m[1]); continue; }
       m = /^(.*?\d.*?)\s*[=]\s*(\d+(?:\.\d+)?)\s*(roll|rolls|sheet|sheets|nos|pcs)?\b(.*)$/i.exec(line);
       if (m) {
-        const it = { kind: 'bb1', loc: 'BB1', shift: b.shift, team: team || 1, src: excelName(m[1]), raw: line, count: num(m[2]), perKg: null };
+        if (team == null) seen(1);
+        const it = { kind: 'bb1', loc: 'BB1', shift: b.shift, team: team || 1, src: pre && !/^ms\b/i.test(m[1]) ? pre + excelName(m[1]) : excelName(m[1]), raw: line, count: num(m[2]), perKg: null };
         const w = /w(?:t|eight)\b\s*[.:\-–=]*\s*(\d+(?:\.\d+)?)/i.exec(m[4] || '');
         if (w) it.perKg = num(w[1]);
         res.items.push(it); last = it; continue;
@@ -1422,6 +1476,8 @@ const PM = (() => {
         continue;
       }
       if (/wire\s*used/i.test(line)) { mode = 'wire'; lastRoll = null; continue; }
+      const rp = /^repair(?:ed|ing)?\b\D*(\d+(?:\.\d+)?)\s*(roll|rolls|sheet|sheets|nos|pcs)?/i.exec(line);
+      if (rp) { res.items.push({ kind: 'repair', loc: 'BB2', shift: b.shift, machine: machine || '', src: 'Repair · ' + rp[1] + ' ' + (rp[2] || 'nos'), raw: line, count: num(rp[1]), perKg: null }); continue; }
       if (/coil/i.test(line) && !rollOf(line)) { mode = 'coil'; lastRoll = null; continue; }
       if (/^(off|stop|stopped|no production|idle)\b/i.test(line)) { const mc = res.machines.filter(x => x.shift === b.shift && x.machine === machine).pop(); if (mode === 'machine' && mc) mc.off = true; continue; }
       if (mode === 'wire') {   // only compared with rolls × kg; never a stock row
@@ -1452,7 +1508,7 @@ const PM = (() => {
   }
 
   function parse(text, cfg) {
-    const res = { date: '', blocks: [], items: [], wires: [], machines: [], notes: [] };
+    const res = { date: '', blocks: [], items: [], wires: [], machines: [], notes: [], teams: [] };
     for (const b of blocks(text)) {
       if (!res.date && b.date) res.date = b.date;
       if (b.loc === 'OTHER') { res.notes.push({ shift: b.shift, line: b.header, why: 'chainlink / barbed message: type those items in step 2' }); continue; }
@@ -1510,10 +1566,16 @@ const PM = (() => {
     const off = (cfg.bb1Off || []).map(Number);
     const nightStart = cfg.bb1NightFrom || 3;
     const teamNo = it => it.shift === 'night' ? it.team + nightStart - 1 : it.team;
-    const teams = [...new Set(bb1.map(teamNo))].sort((a, b) => a - b);
+    // every team the messages name is listed; one without items says "No production" (as the office writes it)
+    const named = (p.teams || []).filter(x => x.loc === 'BB1').map(teamNo);
+    const teams = [...new Set(bb1.map(teamNo).concat(named))].sort((a, b) => a - b);
     const subs = [];
     for (const t of [...new Set(teams.concat(off))].sort((a, b) => a - b)) {
       const its = bb1.filter(i => teamNo(i) === t);
+      if (!its.length && named.includes(t)) {
+        cell(r, 0, 'TEAM ' + t + ' PRODUCTION', 'bB'); box(r, 4); r++;
+        const from = r; line('No production', 0, 0); subs.push(sum(from, r - 1)); continue;
+      }
       cell(r, 0, 'TEAM ' + t + ' PRODUCTION', its.length ? 'bB' : 'offH'); box(r, 4, its.length ? 'b' : 'offH'); r++;
       if (!its.length) { cell(r, 0, 'off', 'off'); box(r, 4, 'off'); r++; continue; }
       const from = r; its.forEach(i => line(i.src, i.count, i.perKg));
@@ -1730,11 +1792,16 @@ function onPmRead() {
   const old = new Map(((G.prod && G.prod.base) || []).map(r => [r.key, r]));
   const oldW = new Map(((G.prod && G.prod.wl) || []).map(r => [r.key, r]));
   const seen = new Map();
-  const base = p.items.filter(i => i.kind === 'bb1' || i.kind === 'bb2m' || i.kind === 'coil').map(i => {
+  const base = p.items.filter(i => i.kind === 'bb1' || i.kind === 'bb2m' || i.kind === 'coil' || i.kind === 'repair').map(i => {
     const src = i.kind === 'bb2m' ? i.wc : i.src;
     let key = i.kind + '|' + i.shift + '|' + (i.team || i.machine || '') + '|' + norm(src); const n = (seen.get(key) || 0) + 1; seen.set(key, n); key += '|' + n;
     const r = { k: i.kind, key, src, raw: i.raw, shift: i.shift, team: i.team, machine: i.machine, mm: i.mm, ft: i.ft, lite: i.lite, loc: i.loc, qty: i.count, qty0: i.count, perKg: i.perKg,
       kgLine: (i.kind === 'bb1' || i.kind === 'bb2m') && i.perKg ? r3(i.count * i.perKg) : 0, unit: 'nos' };
+    if (r.k === 'repair') {   // optional: add to stock only when an item is picked; left blank = ignored
+      Object.assign(r, { prod: '', how: 'repair', sugg: [], unit: 'nos', team: i.team });
+      const o = old.get(key); if (o) { r.prod = o.prod; r.loc = o.loc; r.qty = o.qty; }
+      return r;
+    }
     Object.assign(r, resolveName(r.src));
     if (r.k === 'bb2m' && r.how !== 'learned' && r.how !== 'exact') {   // first time: offer the WC rolls of that size
       const c = wcCands(i.mm, i.ft, i.lite);
@@ -1755,6 +1822,11 @@ function onPmRead() {
     const o = oldW.get(key); if (o && o.wireHow === 'manual') { r.wire = o.wire; r.wireHow = 'manual'; }
     return r;
   });
+  // repair lines: the items of the same team / shift are offered as quick picks
+  base.filter(r => r.k === 'repair').forEach(r => {
+    const same = base.filter(x => x !== r && x.k !== 'repair' && x.loc === r.loc && x.shift === r.shift && (r.loc !== 'BB1' || x.team === r.team) && x.prod);
+    r.sugg = [...new Set(same.map(x => x.prod))].map(p => ({ p }));
+  });
   G.prod = { p, base, wl };
   if (p.date && (!validDate($('prodDate').value) || !old.size)) $('prodDate').value = p.date;
   if (!validDate($('prodDate').value)) $('prodDate').value = p.date || todayStr();
@@ -1768,8 +1840,9 @@ function renderPmFound() {
   for (const [loc, sh] of parts) {
     const got = p.blocks.some(b => b.loc === loc && b.shift === sh);
     const its = p.items.filter(i => i.loc === loc && i.shift === sh);
-    const info = loc === 'BB1' ? its.length + ' item' + (its.length === 1 ? '' : 's') :
-      its.filter(i => i.kind === 'bb2m').length + ' machine · ' + its.filter(i => i.kind === 'coil').length + ' coiled · ' + p.wires.filter(w => w.shift === sh).length + ' wire';
+    const nb = its.filter(i => i.kind === 'bb1').length, nr = its.filter(i => i.kind === 'repair').length;
+    const info = (loc === 'BB1' ? nb + ' item' + (nb === 1 ? '' : 's') :
+      its.filter(i => i.kind === 'bb2m').length + ' machine · ' + its.filter(i => i.kind === 'coil').length + ' coiled') + (nr ? ' · ' + nr + ' repair' : '');
     h += '<span class="tag ' + (got ? 't-ok' : 't-warn') + '">' + loc + ' ' + sh + (got ? ' ✓ ' + info : ' — not pasted') + '</span>';
   }
   h += '</div>';
@@ -1814,7 +1887,9 @@ function prodUsage(g) {
   const m = new Map();
   const add = (wire, loc, kg, from, unit) => { if (!(kg > 0)) return; const k = wire + '|' + loc; const o = m.get(k) || { prod: wire, loc, kg: 0, from: [], unit: unit || 'kg' }; o.kg += kg; o.from.push(from); m.set(k, o); };
   for (const r of g.rows) {
-    if (r.skip) continue;
+    if (r.skip || r.k === 'repair') continue;
+    const sp = rowSplit(r);
+    if (sp) { const [a, b] = splitKg(usageKg(r), sp); add(sp.w1, r.loc, a, r.src); add(sp.w2, r.loc, b, r.src); continue; }
     const parts = wireParts(r.wire); if (!parts.length) continue;
     if (r.k === 'bb1' || r.k === 'bb2m') { const kg = usageKg(r) / parts.length; parts.forEach(w => add(w, r.loc, kg, r.src)); }
     else if (r.k === 'coil') parts.forEach(w => add(w, r.loc, (r.qty || 0) / parts.length, r.src, 'rolls'));
@@ -1848,8 +1923,20 @@ function renderProd() {
   const exU = existingRows('OUT', date, 'Usage');
   if (exU.length) ck.push('<div><span class="tag t-warn">!</span> STOCK OUT already has ' + exU.length + ' Usage rows dated ' + esc(date) + '.</div>');
   const live = g.rows.filter(r => !r.skip);
-  const open = live.filter(r => !r.prod || r.how === 'suggested' || r.how === 'new').length;
+  const open = live.filter(r => r.k !== 'repair' && (!r.prod || r.how === 'suggested' || r.how === 'new')).length;
   if (open) ck.push('<div><span class="tag t-warn">' + open + '</span> name(s) need your confirmation before saving.</div>');
+  // wire split checks
+  if (S.wsplitRaw === null && live.some(r => r.k === 'bb2m')) ck.push('<div><span class="tag t-info">i</span> Deploy Sheet Script v2.6.0 to take Lite rolls off their two wires (wire split).</div>');
+  live.filter(r => (r.k === 'bb2m' || r.k === 'bb1') && r.prod && !rowSplit(r)).forEach(r => {
+    const x = S.wsplit && S.wsplit.get(coreItem(r.prod));
+    if (x) ck.push('<div><span class="tag t-warn">!</span> Wire split row for <b>' + esc(x.item) + '</b> cannot be used: ' + esc(x.bad ? 'the % or a wire is missing' : 'not in the product list: ' + x.missing.join(', ')) + '. Fix it in Settings → Wire split.</div>');
+    else if (wireParts(r.wire).length > 1) ck.push('<div><span class="tag t-warn">!</span> <b>' + esc(r.prod) + '</b> uses two wires but has no wire split: its kg is shared 50 / 50. Add it in Settings → Wire split.</div>');
+    else if (/\blite\b/i.test(r.prod) && r.k === 'bb2m') ck.push('<div><span class="tag t-warn">!</span> <b>' + esc(r.prod) + '</b> is a Lite roll without a wire split: all its kg comes off ' + esc(r.wire || 'one wire') + '. Add it in Settings → Wire split.</div>');
+  });
+  live.filter(r => r.k === 'bb2m' && r.prod && !/^wc\b/i.test(r.prod)).forEach(r => ck.push('<div><span class="tag t-warn">!</span> M-2 / M-3 rolls go into stock as WC rolls (without coiling); <b>' + esc(r.prod) + '</b> is not a WC item.</div>'));
+  live.filter(r => r.k === 'coil' && r.wire && r.wire !== '-' && !wireParts(r.wire).every(x => /^wc\b/i.test(x))).forEach(r => ck.push('<div><span class="tag t-bad">!</span> Coiling takes WC rolls only: <b>' + esc(r.wire) + '</b> on ' + esc(r.prod || r.src) + ' is not a WC roll.</div>'));
+  const repN = live.filter(r => r.k === 'repair');
+  if (repN.length) ck.push('<div><span class="tag t-info">' + repN.length + '</span> repair line(s): pick the item only if these rolls should be <b>added</b> to stock (old rolls not counted before). Leave it blank when they were already in stock: the line is then ignored.</div>');
   const wOpen = live.filter(r => wantsWire(r) && wireOpen(r)).length;
   if (wOpen) ck.push('<div><span class="tag t-warn">' + wOpen + '</span> wire / WC roll(s) to pick. Picked once, they are remembered for that name.</div>');
   const tBad = G.typed.filter(t => t.name && !(t.count > 0 && t.kg > 0)).length;
@@ -1858,36 +1945,36 @@ function renderProd() {
   if (kBad) ck.push('<div><span class="tag t-warn">' + kBad + '</span> typed line(s) have a wire kg that is not a number. Fix it, or leave it blank if no wire was given.</div>');
   const unnamed = G.typed.filter(t => !t.name).length;
   if (unnamed) ck.push('<div><span class="tag t-info">' + unnamed + '</span> typed line(s) without a name are left out.</div>');
-  $('prodChecks').innerHTML = ck.join('');
 
   let h = '<thead><tr><th>From</th><th>Name</th><th>IMS product</th><th></th><th class="n">Qty</th><th>Godown</th><th class="n">Stock now</th><th>Wire used</th><th></th><th class="n">Wire kg</th><th></th></tr></thead><tbody>';
   g.rows.forEach((r, i) => {
-    const from = r.k === 'bb1' ? 'BB1 · ' + r.shift + ' · Team ' + r.team : r.k === 'bb2m' ? 'BB2 ' + (r.machine || '') + ' · ' + r.shift + ' · WC' : r.k === 'coil' ? 'BB2 coiling · ' + r.shift : SEC_LABEL[r.sec] + ' · ' + r.shift;
+    const from = r.k === 'repair' ? r.loc + ' · ' + r.shift + (r.team ? ' · Team ' + r.team : '') + ' · repair' : r.k === 'bb1' ? 'BB1 · ' + r.shift + ' · Team ' + r.team : r.k === 'bb2m' ? 'BB2 ' + (r.machine || '') + ' · ' + r.shift + ' · WC' : r.k === 'coil' ? 'BB2 coiling · ' + r.shift : SEC_LABEL[r.sec] + ' · ' + r.shift;
+    const sp = rowSplit(r);
     const q = qtyOf(r), kgItem = !r.k && (r.sec === 'barbed' || (r.prod && isKgProduct(r.prod)));
-    h += '<tr class="' + (r.skip ? 'skip' : '') + '"><td class="small muted">' + esc(from) + '</td><td class="srcname">' + esc(r.src) + '</td><td>' + prodCell(r, i, 'prod') + '</td><td>' + howTag(r) + '</td>' +
+    h += '<tr class="' + (r.skip ? 'skip' : '') + '"><td class="small muted">' + esc(from) + '</td><td class="srcname">' + esc(r.src) + '</td><td>' + (r.k === 'repair' ? repairCell(r, i) : prodCell(r, i, 'prod')) + '</td><td>' + (r.k === 'repair' ? (r.prod ? '<span class="tag t-ok">✓ add to stock</span>' : '<span class="tag t-info">ignored</span>') : howTag(r)) + '</td>' +
       '<td class="n">' + (r.k ? '<input class="q" data-g="prod" data-i="' + i + '" data-f="qty" value="' + (r.qty == null ? '' : r.qty) + '" inputmode="decimal">' : fmtN(q) + (kgItem ? ' <span class="tag t-info">kg</span>' : '')) + '</td>' +
       '<td>' + (r.k ? '<select data-g="prod" data-i="' + i + '" data-f="loc">' + LOCS.map(l => '<option' + (l === r.loc ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' : r.loc) + '</td>' +
       '<td class="n">' + (r.prod ? fmtN(stockAt(r.prod, r.loc)) : '') + '</td>' +
-      (r.k === 'bb1' || r.k === 'bb2m' ? '<td>' + wireCell(r, i, 'prod') + '</td><td>' + wireTag(r) + '</td><td class="n small">' + (wireParts(r.wire).length ? fmtN(Math.round(usageKg(r) * 100) / 100) + (r.k === 'bb2m' && r.perKg ? '<div class="muted">' + fmtN(r.qty) + ' × ' + fmtN(r.perKg) + '</div>' : '') : '—') + '</td>'
+      (r.k === 'repair' ? '<td class="small muted">no wire</td><td></td><td class="n small">—</td>'
+        : sp ? '<td class="small">' + esc(sp.w1) + ' ' + fmtN(sp.p1) + '%<br>' + esc(sp.w2) + ' ' + fmtN(sp.p2) + '%</td><td><span class="tag t-ok" title="From the WIRE SPLIT tab (Settings → Wire split)">✓ wire split</span></td><td class="n small"><b>' + fmtN(Math.round(usageKg(r) * 100) / 100) + '</b>' +
+          (() => { const [a, b] = splitKg(usageKg(r), sp); return '<div class="wsplit">' + esc(wShort(sp.w1)) + ': ' + fmtN(a) + ' kg<br>' + esc(wShort(sp.w2)) + ': ' + fmtN(b) + ' kg</div>'; })() + (r.perKg ? '<div class="muted">' + fmtN(r.qty) + ' × ' + fmtN(r.perKg) + '</div>' : '') + '</td>'
+        : r.k === 'bb1' || r.k === 'bb2m' ? '<td>' + wireCell(r, i, 'prod') + '</td><td>' + wireTag(r) + '</td><td class="n small">' + (wireParts(r.wire).length ? fmtN(Math.round(usageKg(r) * 100) / 100) + (r.k === 'bb2m' && r.perKg ? '<div class="muted">' + fmtN(r.qty) + ' × ' + fmtN(r.perKg) + '</div>' : '') : '—') + '</td>'
         : r.k === 'coil' ? '<td>' + wireCell(r, i, 'prod') + '</td><td>' + wireTag(r) + '</td><td class="n small">' + (wireParts(r.wire).length ? fmtN(r.qty) + ' rolls' : '—') + '</td>'
         : '<td class="small">' + esc(r.wire === '-' ? 'No wire' : r.wire || '—') + '</td><td></td><td class="n small">' + ((r.wkg || []).some(v => v > 0) ? fmtN(r3((r.wkg || []).reduce((s, v) => s + (v > 0 ? v : 0), 0))) : (wireParts(r.wire).length ? '<span class="muted">none given</span>' : '—')) + '</td>') +
       '<td><button class="x" title="Skip / include" data-g="prod" data-i="' + i + '" data-act="skip">' + (r.skip ? '↺' : '✕') + '</button></td></tr>';
   });
   $('prodTable').innerHTML = h + '</tbody>';
 
-  // BB2 wire = rolls × weight per roll of each machine line. The message's "Wire used" lines are only compared with it.
-  $('prodWires').innerHTML = ['day', 'night'].map(sh => {
-    const msg = g.wl.filter(w => w.shift === sh), mc = g.base.filter(r => r.k === 'bb2m' && r.shift === sh && !r.skip);
-    if (!msg.length) return '';
-    const a = r3(msg.reduce((t, w) => t + (w.kg || 0), 0)), b = r3(mc.reduce((t, r) => t + usageKg(r), 0));
-    return '<div class="small"><span class="tag ' + (Math.abs(a - b) < 1 ? 't-ok">✓' : 't-warn">!') + '</span> BB2 ' + sh + ': message "Wire used" ' + fmtN(a) + ' kg · rolls × kg ' + fmtN(b) + ' kg' + (Math.abs(a - b) < 1 ? '' : ' — different; the stock uses rolls × kg') + '</div>';
-  }).join('');
+  // The message's "Wire used" lines are not used: the wire that comes out is rolls × kg of each line (split for Lite rolls).
+  $('prodWires').innerHTML = '';
 
   const us = prodUsage(g);
+  us.forEach(o => { const af = r3(stockAt(o.prod, o.loc) - o.kg); if (af < 0) ck.push('<div><span class="tag t-warn">!</span> ' + esc(o.prod) + ' at ' + o.loc + ' goes below 0 after this save: ' + fmtN(af) + (o.unit === 'rolls' ? ' rolls' : ' kg') + '. It will show in the negative stock list.</div>'); });
+  $('prodChecks').innerHTML = ck.join('');
   $('prodUsage').innerHTML = us.length ? '<div class="tw"><table class="rt"><thead><tr><th>Wire / WC rolls</th><th>Godown</th><th class="n">Usage</th><th class="n">Stock now</th><th class="n">After</th><th>From</th></tr></thead><tbody>' +
     us.map(o => { const st = stockAt(o.prod, o.loc), af = r3(st - o.kg); return '<tr><td>' + esc(o.prod) + '</td><td>' + o.loc + '</td><td class="n"><b>' + fmtN(o.kg) + '</b>' + (o.unit === 'rolls' ? ' <span class="tag t-info">rolls</span>' : '') + '</td><td class="n">' + fmtN(st) + '</td><td class="n"' + (af < 0 ? ' style="color:var(--bad)"' : '') + '>' + fmtN(af) + '</td><td class="small muted">' + esc([...new Set(o.from)].join(', ')) + '</td></tr>'; }).join('') +
     '</tbody><tfoot><tr><td colspan="2"><b>Total wire kg</b></td><td class="n"><b>' + fmtN(r3(us.filter(o => o.unit !== 'rolls').reduce((s, o) => s + o.kg, 0))) + '</b></td><td colspan="3"></td></tr></tfoot></table></div>' : '';
-  const nIn = live.filter(r => qtyOf(r) > 0).length;
+  const nIn = live.filter(r => qtyOf(r) > 0 && r.prod).length;
   $('prodSave').textContent = 'Save ' + nIn + ' rows to STOCK IN' + (us.length ? ' + ' + us.length + ' usage rows to STOCK OUT' : '');
   $('prodSave').disabled = !!open || !!wOpen || !!tBad || !!kBad || !nIn || !validDate(date);
 }
@@ -2172,6 +2259,7 @@ document.addEventListener('click', e => {
   const g = t.dataset.g, i = +t.dataset.i, rows = gridRows(g), r = rows[i], a = t.dataset.act;
   if (a === 'ok') { r.how = 'manual'; if (g === 'prod' && wantsWire(r) && r.wireHow !== 'manual' && r.wireHow !== 'learned') { Object.assign(r, resolveWire(r)); if (r.sec) typedKg(r); } }
   else if (a === 'pick') { r.prod = t.dataset.p; r.how = 'manual'; if (g === 'prod' && wantsWire(r) && r.wireHow !== 'manual' && r.wireHow !== 'learned') { Object.assign(r, resolveWire(r)); if (r.sec) typedKg(r); } }
+  else if (a === 'rpick') { r.prod = t.dataset.p; }   // repair line: add this item, or "" = ignore
   else if (a === 'wok') r.wireHow = 'manual';
   else if (a === 'wkgreset') { (r.wkgEd = r.wkgEd || [])[+t.dataset.wi] = false; typedKg(r); }
   else if (a === 'wpick') { r.wire = t.dataset.p; r.wireHow = 'manual'; if (r.sec) typedKg(r); }
@@ -2485,12 +2573,13 @@ function aliasesFrom(rows) {
 $('prodSave').onclick = () => {
   const g = G.prod, date = $('prodDate').value;
   const live = g.rows.filter(r => !r.skip);
-  const rows = live.filter(r => qtyOf(r) > 0).map(r => ({ dir: 'IN', date, prod: r.prod, qty: r3(qtyOf(r)), loc: r.loc, type: 'Production' }));
+  // repair lines go in only when an item was picked (old rolls not counted before), as a Stock Correction
+  const rows = live.filter(r => qtyOf(r) > 0 && r.prod).map(r => ({ dir: 'IN', date, prod: r.prod, qty: r3(qtyOf(r)), loc: r.loc, type: r.k === 'repair' ? 'Stock Correction' : 'Production' }));
   prodUsage(g).forEach(o => rows.push({ dir: 'OUT', date, prod: o.prod, qty: o.kg, loc: o.loc, type: 'Usage' }));
-  const al = aliasesFrom(live.filter(r => r.how !== 'learned' && r.how !== 'exact'));
+  const al = aliasesFrom(live.filter(r => r.k !== 'repair' && r.how !== 'learned' && r.how !== 'exact'));
   // remember the wire per production name (TOOL ALIASES column G)
   live.filter(wantsWire).forEach(r => {
-    if (!r.wire || S.wires.get(norm(r.src)) === r.wire) return;
+    if (rowSplit(r) || !r.wire || S.wires.get(norm(r.src)) === r.wire) return;   // split items: the WIRE SPLIT tab is the memory
     const x = al.find(y => norm(y.src) === norm(r.src));
     if (x) x.wire = r.wire; else al.push({ src: r.src, prod: r.prod, wire: r.wire });
   });
@@ -2517,13 +2606,14 @@ $('qSave').onclick = () => {
   doSave('quick', {
     rows: G.quick.map(r => ({ dir: typeDir(r.type), date, prod: r.prod, qty: r.qty, loc: r.loc, type: r.type })),
     aliases: aliasesFrom(G.quick.filter(r => r.src && r.how !== 'learned' && r.how !== 'exact')),
-    imp: { kind: 'quick' }
+    imp: { kind: 'quick', fileDate: date, fileName: typeSummary(G.quick.map(r => [r.type, r.loc])) }
   }, $('qSaveMsg'), $('qSave'), () => { G.quick = []; $('qPaste').value = ''; renderQuick(); }, $('qMsg'));
 };
 $('xSave').onclick = () => {
   const date = $('xDate').value; const rows = [];
   for (const r of G.xfer) rows.push(...xferRows(r, date));
-  doSave('transfer', { rows, aliases: aliasesFrom(G.xfer.filter(r => r.src && r.how !== 'learned' && r.how !== 'exact')), imp: { kind: 'transfer' } },
+  doSave('transfer', { rows, aliases: aliasesFrom(G.xfer.filter(r => r.src && r.how !== 'learned' && r.how !== 'exact')),
+    imp: { kind: 'transfer', fileDate: date, fileName: xferPairs(rows.map(x => x.dir === 'OUT' ? [x.loc, x.gd] : [x.gd, x.loc])) } },
     $('xSaveMsg'), $('xSave'), () => { G.xfer = []; $('xPaste').value = ''; renderXfer(); }, $('xMsg'));
 };
 document.addEventListener('click', async e => {
@@ -2580,9 +2670,26 @@ async function saveCatOrder(order) {
 
 /* ───────── HOME: saves & undo ───────── */
 let curTab = 'home';
+// Help (help.js, F1): the topic of the page on screen
+window.IMS_HELP_APP = 'entry';
+window.IMS_HELP_CONTEXT = () => ({ home: 'e-home', prod: 'e-prod', load: 'e-load', quick: 'e-quick', xfer: 'e-xfer', count: 'e-count', copy: 'e-copy', set: 'e-set' })[curTab] || 'start';
 function renderViews() { if (curTab === 'home') renderHome(); if (curTab === 'count') { scInit(); if (SC.view === 'enter') scRenderRows(); else scRenderList(); } }
 /* Saves & undo → Details: the rows of one save, as they are in this tool's copy of the sheet now */
 const HOME_OPEN = new Set();
+let HOME_FOCUS = '';   // a save opened from "Last saved" in the sync window
+// Date and details of a save for the list: what the TOOL LOG has, else worked out from its rows in the sheet
+// (quick entry / transfer saves before Entry v2.10.0 had none). Transfers: "BB1 → BB2, BB1 → WH".
+function batchInfo(b) {
+  let date = b.fileDate || '', det = b.fileName || '';
+  if ((!date || !det) && b.status !== 'UNDONE') {
+    const rows = batchRowsOf(b) || [];
+    if (!date) date = [...new Set(rows.map(x => x.r[1]).filter(Boolean))].join(', ');
+    if (!det && rows.length) det = b.kind === 'transfer' ? xferPairs(rows.map(x => x.dir === 'OUT' ? [x.r[4], x.r[7]] : [x.r[7], x.r[4]])) : typeSummary(rows.map(x => [x.r[5], x.r[4]]));
+  }
+  return { date, det };
+}
+function xferPairs(pairs) { return [...new Set(pairs.filter(p => p[0] || p[1]).map(p => (p[0] || '?') + ' → ' + (p[1] || '?')))].join(', '); }
+function typeSummary(tl) { const u = [...new Set(tl.map(x => x[0] + ' ' + x[1]))]; return u.slice(0, 4).join(', ') + (u.length > 4 ? ', …' : ''); }
 function batchRowsOf(b) {
   if (!S.log) return null;
   if (b.local) return ['IN', 'OUT'].flatMap(dir => S.log[dir].filter(r => r[8] === b.cid).map(r => ({ dir, r })));
@@ -2630,13 +2737,14 @@ function renderHome() {
   const waitIt = OB.items.filter(i => i.kind !== 'newprod' && i.payload && i.payload.rows);
   const listB = waitIt.map(i => ({ id: 'L-' + i.cid, at: i.created, kind: i.kind, fileDate: (i.payload.imp || {}).fileDate || '', fileName: (i.payload.imp || {}).fileName || '', rows: i.rowsN, status: i.state, cid: i.cid, local: true }))
     .reverse().concat(S.batches.slice(0, 15));
+  if (HOME_FOCUS && !listB.some(b => b.id === HOME_FOCUS)) { const fb = S.batches.find(b => b.id === HOME_FOCUS); if (fb) listB.push(fb); }
   h += '<div class="card"><h2>Recent saves from this tool</h2>' + (listB.length ? '<div class="tw"><table id="homeSaves"><thead><tr><th>Saved at</th><th>Kind</th><th>Date</th><th>Details</th><th class="n">Rows</th><th></th></tr></thead><tbody>' +
-    listB.map(b => '<tr><td>' + esc(b.at) + '</td><td>' + esc(b.kind) + '</td><td>' + esc(b.fileDate) + '</td><td class="small">' + esc(b.fileName) + '</td><td class="n">' + esc(b.rows) + '</td><td style="white-space:nowrap">' +
+    listB.map(b => { const bi = batchInfo(b); return '<tr' + (b.id === HOME_FOCUS ? ' class="focus" id="homeFocus"' : '') + '><td>' + esc(b.at) + '</td><td>' + esc(KIND_LABEL[b.kind] || b.kind) + '</td><td>' + esc(bi.date) + '</td><td class="small">' + esc(bi.det) + '</td><td class="n">' + esc(b.rows) + '</td><td style="white-space:nowrap">' +
       '<button class="b sm" data-bdet="' + esc(b.id) + '" aria-expanded="' + (HOME_OPEN.has(b.id) ? 'true' : 'false') + '">' + (HOME_OPEN.has(b.id) ? 'Hide' : 'Details') + '</button> ' +
       (b.local ? '<span class="tag ' + (b.status === 'error' || b.status === 'dup' ? 't-bad">not saved' : 't-info">' + (b.status === 'sending' ? 'sending' : 'waiting')) + '</span>'
         : b.status === 'UNDONE' ? '<span class="tag t-info">undone</span>' : (latest && b.id === latest.id && !OB.items.length ? '<button class="b" data-undo="' + esc(b.id) + '">Undo</button>' : '')) + '</td></tr>' +
-      (HOME_OPEN.has(b.id) ? '<tr class="bdet"><td colspan="6">' + batchDetail(b) + '</td></tr>' : '')).join('') +
-    '</tbody></table></div><p class="muted small">Details lists the rows of a save as they are in the sheet now, with possible mistakes marked. Only the latest save can be undone, and only while its rows are still the last rows of the sheet.</p>' : '<p class="muted">Nothing saved yet.</p>') + '</div>';
+      (HOME_OPEN.has(b.id) ? '<tr class="bdet"><td colspan="6">' + batchDetail(b) + '</td></tr>' : ''); }).join('') +
+    '</tbody></table></div><p class="muted small">Details = the rows as they are in the sheet now, with possible mistakes marked. Only the latest save can be undone. <a href=\"#\" data-help=\"e-home\" class=\"hlink\">Help</a></p>' : '<p class="muted">Nothing saved yet.</p>') + '</div>';
   $('homeBody').innerHTML = h;
 }
 
@@ -3298,7 +3406,7 @@ function showTab(t) {
   document.title = TITLES[t][0] + ' · IMS Stock Entry';
   document.body.classList.remove('drawer');
   if (t === 'home') renderHome();
-  if (t === 'set') { srRender(); fillProdCfg(); }
+  if (t === 'set') { srRender(); fillProdCfg(); wsLoad(); }
   if (t === 'copy') { if (!$('cpDay').value) $('cpDay').value = todayStr(); loadToday(); }
   if (t === 'count') { scInit(); if (SC.view === 'diff') scLoad(); else scRender(); }
 }
@@ -3352,6 +3460,42 @@ document.addEventListener('click', e => {
 });
 $('prodXlsx').onclick = () => downloadXlsx(prodModel(), $('prodDate').value);
 // production-message settings
+/* Settings → Wire split (WIRE SPLIT tab) */
+var WS = null;   // rows being edited (var: set from useData, which can run before this line)
+function wsLoad(force) {
+  if (WS && !force) return wsRender();
+  WS = (S.wsplitRaw || []).map(x => ({ item: x.item, w1: x.w1, p1: x.p1, w2: x.w2, note: x.note || '' }));
+  wsRender();
+}
+function wsRender() {
+  if (S.wsplitRaw === null) { $('wsTable').innerHTML = '<tbody><tr><td class="small"><span class="tag t-info">i</span> Deploy Sheet Script v2.6.0 (New version), then press ⟳. The WIRE SPLIT tab is made by it.</td></tr></tbody>'; return; }
+  const inp = (i, f, v, w, list, num) => '<input data-ws="' + f + '" data-i="' + i + '" value="' + esc(v == null ? '' : v) + '" style="width:' + w + 'px"' + (list ? ' list="' + list + '"' : '') + (num ? ' inputmode="decimal"' : '') + '>';
+  $('wsTable').innerHTML = '<thead><tr><th>Item (also its WC roll)</th><th>Wire 1</th><th class="n">Wire 1 %</th><th>Wire 2</th><th class="n">Wire 2 %</th><th>100 kg comes off as</th><th>Note</th><th></th></tr></thead><tbody>' +
+    WS.map((x, i) => {
+      const p1 = parseFloat(x.p1), ok = isFinite(p1) && p1 >= 0 && p1 <= 100, w1 = canon(x.w1), w2 = canon(x.w2), it = canon(x.item);
+      const [a, b] = ok ? splitKg(100, { p1 }) : [null, null];
+      const bad = [!it && x.item ? 'item not in the product list' : '', x.w1 && !w1 ? 'wire 1 not in the product list' : '', x.w2 && !w2 ? 'wire 2 not in the product list' : '', !ok ? '% between 0 and 100' : ''].filter(Boolean);
+      return '<tr><td>' + inp(i, 'item', x.item, 210, 'dlp') + '</td><td>' + inp(i, 'w1', x.w1, 140, 'dlw') + '</td><td class="n">' + inp(i, 'p1', x.p1, 70, '', 1) + '</td><td>' + inp(i, 'w2', x.w2, 140, 'dlw') + '</td>' +
+        '<td class="n">' + (ok ? fmtN(Math.round((100 - p1) * 100) / 100) : '—') + '</td><td class="small">' + (ok && x.w1 && x.w2 ? esc(wShort(x.w1)) + ': ' + fmtN(a) + ' kg · ' + esc(wShort(x.w2)) + ': ' + fmtN(b) + ' kg' : '') +
+        (bad.length ? '<div><span class="tag t-warn">!</span> ' + esc(bad.join(' · ')) + '</div>' : '') + '</td><td>' + inp(i, 'note', x.note, 170) + '</td>' +
+        '<td><button class="x" data-wsdel="' + i + '" title="Remove this row (Save to sheet to keep it removed)">✕</button></td></tr>';
+    }).join('') + '</tbody>';
+}
+$('wsTable').addEventListener('change', e => { const t = e.target.closest('[data-ws]'); if (!t) return; WS[+t.dataset.i][t.dataset.ws] = t.value.trim(); wsRender(); $('wsMsg').innerHTML = '<span class="small muted">Not saved yet</span>'; });
+$('wsTable').addEventListener('click', e => { const b = e.target.closest('[data-wsdel]'); if (!b) return; WS.splice(+b.dataset.wsdel, 1); wsRender(); $('wsMsg').innerHTML = '<span class="small muted">Not saved yet</span>'; });
+$('wsAdd').onclick = () => { if (!WS) wsLoad(); WS.push({ item: '', w1: '', p1: '', w2: '', note: '' }); wsRender(); };
+$('wsSave').onclick = async () => {
+  const rows = WS.filter(x => x.item).map(x => ({ item: canon(x.item) || x.item, w1: canon(x.w1) || x.w1, p1: parseFloat(x.p1), w2: canon(x.w2) || x.w2, note: x.note }));
+  const bad = rows.find(x => !(x.p1 >= 0 && x.p1 <= 100) || !canon(x.w1) || !canon(x.w2) || !canon(x.item));
+  if (bad) { $('wsMsg').innerHTML = '<span class="tag t-bad">' + esc(bad.item) + ': item and both wires must be in the product list, and the % between 0 and 100.</span>'; return; }
+  $('wsMsg').innerHTML = '<span class="muted">Saving…</span>';
+  try {
+    const j = await api('wireSplitSave', { rows });
+    if (!j.ok) throw new Error(j.error);
+    useWsplit(j.wsplit); wsLoad(true); $('wsMsg').innerHTML = '<span class="tag t-ok">Saved for everyone</span>';
+    if (G.prod) renderProd();
+  } catch (e) { $('wsMsg').innerHTML = '<span class="tag t-bad">' + esc(e.message) + '</span>'; }
+};
 function fillProdCfg() {
   const c = prodCfg();
   $('pcMm').value = Object.entries(c.bb2Mm).map(([k, v]) => k + '=' + v).join(', ');
@@ -3557,6 +3701,20 @@ function apSyncHTML() {
     row('Version', 'Entry ' + VERSION + (S.serverVer ? ' · sheet script v' + String(S.serverVer).replace(/^v/, '') : ''));
 }
 function apExtraActs() { return '<button class="b" type="button" id="apFull">Read the whole sheet again</button><button class="b" type="button" id="apReport">Open sync report</button>'; }
+// "Last saved" in the sync window: the latest save of each kind; a click opens it in Saves & undo with its Details
+function apLastHTML() {
+  if (!S.batches || !S.batches.length) return '';
+  const kinds = ['production', 'loading', 'quick', 'transfer', 'count'];
+  const rows = kinds.map(k => { const b = S.batches.find(x => x.kind === k && x.status !== 'UNDONE'); if (!b) return '';
+    const bi = batchInfo(b), what = k === 'loading' ? (bi.det || '') + (bi.date ? ' (' + bi.date + ')' : '') : (bi.date || b.at.slice(0, 10)) + (k === 'transfer' && bi.det ? ' · ' + bi.det : '');
+    return '<button type="button" data-lastb="' + esc(b.id) + '" title="Saved ' + esc(b.at) + ' — open in Saves &amp; undo"><span class="muted">' + esc(KIND_LABEL[k] || k) + '</span><span>' + esc(what || b.at) + '</span></button>'; }).join('');
+  return rows ? '<div class="ap-h" style="margin-top:14px">Last saved</div><div class="ap-last">' + rows + '</div>' : '';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-lastb]'); if (!b) return;
+  const id = b.dataset.lastb; apToggle(false); HOME_FOCUS = id; HOME_OPEN.add(id); showTab('home'); renderHome();
+  setTimeout(() => { const r = document.getElementById('homeFocus'); if (r) r.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60);
+});
 document.addEventListener('click', e => { if (e.target.closest('#apFull')) { syncNow(true); setTimeout(() => { try { apRender(); } catch (x) {} }, 1500); } });
 document.addEventListener('click', e => { if (e.target.closest('#apReport')) { apToggle(false); showTab('set'); const a = document.querySelector('[data-ob="report"]'); setTimeout(() => { const h = [...document.querySelectorAll('#t-set h2')].find(x => /sync report/i.test(x.textContent)); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); } });
 
@@ -3579,7 +3737,9 @@ function apInstallHTML() {
 function apRender() {
   const p = document.getElementById('apPanel'); if (!p || p.hidden) return;
   p.innerHTML = '<div class="ap-h">Sync</div>' + apSyncHTML() +
-    '<div class="ap-acts"><button class="b" id="apRefresh" type="button">Refresh now</button>' + (typeof apExtraActs === 'function' ? apExtraActs() : '') + '</div>' +
+    '<div class="ap-acts"><button class="b" id="apRefresh" type="button">Refresh now</button>' + (typeof apExtraActs === 'function' ? apExtraActs() : '') +
+    '<button class="b" id="apHelp" type="button" title="Help for every page (F1)">? Help</button></div>' +
+    (typeof apLastHTML === 'function' ? apLastHTML() : '') +
     '<div class="ap-h" style="margin-top:14px">Install as an app</div>' + apInstallHTML();
 }
 function apToggle(force) {

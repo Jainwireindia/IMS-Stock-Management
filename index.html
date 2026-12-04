@@ -479,6 +479,8 @@ table[data-tid="cs"] .csm{display:none}
 #toTop.show{opacity:1;transform:none;pointer-events:auto}
 #toTop:hover{filter:brightness(1.1)}
 @media print{#toTop{display:none}}
+a.hlink{font-weight:600;color:var(--brand);white-space:nowrap;cursor:pointer}
+a.hlink::before{content:"?";display:inline-grid;place-items:center;width:15px;height:15px;margin-right:3px;border-radius:50%;background:var(--brand);color:#fff;font-size:10.5px;font-weight:800;vertical-align:1px}
 </style>
 </head>
 <body>
@@ -592,10 +594,11 @@ table[data-tid="cs"] .csm{display:none}
 <div id="modal"><div class="card" id="modalCard"></div></div>
 <div id="tip"></div>
 
+<script src="help.js" defer></script>
 <script>
 'use strict';
 /* ───────── shell: login, loading the data, theme ───────── */
-const VERSION = 'v1.5.1', SHEET_SCRIPT = 'v2.3.1', ENTRY_URL = 'entry/';
+const VERSION = 'v1.6.0', SHEET_SCRIPT = 'v2.3.1', ENTRY_URL = 'entry/';
 const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwpYrxJhyc5gOd1ZABq3x0vYQdpmr2aixqcKCV8Sjv9Jo3IAdGboRMpHbW9_sSlA1aw/exec';   // new sheet (06-11-2026)
 // the old sheet's address, if a browser still has it saved, is dropped so it uses the new sheet
 try { if (localStorage.getItem('ims.url') === 'https://script.google.com/macros/s/AKfycbws7kmv6v4aR-UvP22BTQS7DtoMMFbrv4aKdbseCPuthXisC3wI7e9U-SOWMU_uDng/exec') localStorage.removeItem('ims.url'); } catch (e) {}
@@ -943,7 +946,8 @@ function apInstallHTML() {
 function apRender() {
   const p = document.getElementById('apPanel'); if (!p || p.hidden) return;
   p.innerHTML = '<div class="ap-h">Sync</div>' + apSyncHTML() +
-    '<div class="ap-acts"><button class="b" id="apRefresh" type="button">Refresh now</button><button class="b" id="apFull" type="button">Read the whole sheet again</button>' + (typeof apExtraActs === 'function' ? apExtraActs() : '') + '</div>' +
+    '<div class="ap-acts"><button class="b" id="apRefresh" type="button">Refresh now</button><button class="b" id="apFull" type="button">Read the whole sheet again</button>' + (typeof apExtraActs === 'function' ? apExtraActs() : '') +
+    '<button class="b" id="apHelp" type="button" title="Help for every page (F1)">? Help</button></div>' +
     '<div class="ap-h" style="margin-top:14px">Install as an app</div>' + apInstallHTML();
 }
 function apToggle(force) {
@@ -1852,9 +1856,7 @@ function renderInv() {
   const cat = new Map(); it.forEach(x => { const p = x.p; if (!p.kgPer || p.c === '(not in CURRENT STOCK)') return; const c = cat.get(p.c) || { c: p.c, a: 0, out: 0, cur: 0 }; c.a += x.avg * p.kgPer; c.out += x.out * p.kgPer; c.cur += p.tot * p.kgPer; cat.set(p.c, c); });
   const crow = [...cat.values()].filter(c => c.a > 0).map(c => { const yr = c.out / c.a * 365 / NDAYS; return { c: c.c, a: Math.round(c.a), out: Math.round(c.out), cur: Math.round(c.cur), yr: r2(yr), days: yr > 0 ? Math.round(365 / yr) : null }; });
   $('t-r-inv').innerHTML = '<div class="card">' + head('Inventory turns', 'Period ' + dStr(0) + ' to ' + dStr(ASOF) + ' (' + NDAYS + ' days), scaled to a full year. Everything is counted in kg so sheets, rolls and wire can be added together.') +
-    '<div class="note"><b>What it means.</b> Inventory turns = how many times the stock in the godowns is sold (or used) and replaced in a year. ' +
-    '<br>Example: <b>12×</b> a year means the shelf empties and is refilled about once a month, so about <b>30 days</b> of stock is held. <b>4×</b> means about 90 days. Higher turns = goods move faster and less money is stuck in stock; low-turn categories are where reorder levels can come down.' +
-    '<br><b>How it is worked out:</b> goods out ÷ average stock. Finished goods: sales minus returns. Raw material (Gi, Tata, Supreme wire): sales plus wire used in production.</div>' +
+    '<div class="note">12× a year = the shelf is refilled about once a month (≈30 days of stock). <a href="#" data-help="d-turns" class="hlink">What it means</a></div>' +
     '<div class="grid">' + ['fg', 'rm', 'all'].map(k => tile(g[k].l, g[k].yr.toFixed(1) + '×', 'a year', 'about ' + Math.round(g[k].days) + ' days of stock')).join('') + '</div>' +
     '<h3>Workings</h3><div class="tw"><table><thead><tr><th></th>' + ['fg', 'rm', 'all'].map(k => '<th class="n">' + g[k].l + '</th>').join('') + '</tr></thead><tbody>' +
     [['Opening stock (kg)', 'o'], ['Current stock (kg)', 'c'], ['Average stock (kg)', 'a'], ['Goods out (kg)', 'out'], ['Turns in this period', 'tp'], ['Turns per year', 'yr'], ['Days of stock on hand', 'days'], ['Piece items with no average weight (left out)', 'miss']]
@@ -1871,8 +1873,7 @@ function renderItem() {
   const rows = it.filter(x => x.p.c !== '(not in CURRENT STOCK)' && (!f || x.st === f)).map(x => ({ pp: x.p, p: x.p.p, c: x.p.c, yr: x.yr, days: x.days, st: x.st, stl: x.stl, u: unitLabel(x.p), avg: r2(x.avg), out: r2(x.out), opn: x.opn, tot: x.p.tot }));
   const cls = { fast: 'st-fast', normal: 'st-normal', slow: 'st-slow', nosale: 'st-nosale', mto: 'st-excess', neg: 'st-neg', none: 'st-out' };
   $('t-r-item').innerHTML = '<div class="card">' + head('Item turns', 'How many times each item’s shelf stock is sold and refilled in a year. Same period as Inventory turns, scaled to a full year.') +
-    '<div class="note"><b>Example:</b> 12× = the item’s stock empties and is refilled about once a month (stock lasts ~30 days). 2× = stock lasts about 6 months. Only the “Turns / year” column is turns; the other columns are quantities in pieces or kg.' +
-    '<br><b>Made to order</b> = sold, but on average less than 2 kept in stock, so a turns figure would be misleading. <b>Check: negative stock</b> = the figures can’t be trusted until entries are fixed.</div>' +
+    '<div class="note">12× = stock lasts about a month; 2× = about 6 months. <a href="#" data-help="d-turns" class="hlink">What it means</a></div>' +
     '<div class="row filters"><span class="seg" data-seg="itemF"><button data-v=""' + (!f ? ' class="on"' : '') + '>All</button>' + order.map(k => '<button data-v="' + k + '"' + (f === k ? ' class="on"' : '') + '>' + L[k].split(' (')[0] + ' <small>' + (counts[k] || 0) + '</small></button>').join('') + '</span></div>' +
     table('itemT', [{ k: 'p', l: 'Item', f: r => pLink(r.pp) }, { k: 'c', l: 'Category', f: r => '<span class="small muted">' + esc(r.c) + '</span>' }, { k: 'yr', l: 'Turns / year', n: 1, f: r => r.yr == null ? '—' : '<b>' + r.yr.toFixed(1) + '×</b>' }, { k: 'days', l: 'Stock lasts (days)', n: 1 }, { k: 'st', l: 'Status', f: r => '<span class="st ' + cls[r.st] + '">' + r.stl + '</span>', sv: r => order.indexOf(r.st) }, { k: 'u', l: 'Unit' }, { k: 'avg', l: 'Avg stock', n: 1 }, { k: 'out', l: 'Sold / used', n: 1 }, { k: 'opn', l: 'Opening', n: 1 }, { k: 'tot', l: 'Stock now', n: 1, neg: 1 }],
       rows, { sort: 'yr', maxH: 640, limit: 700, rerender: renderItem }) + '</div>';
@@ -1946,6 +1947,10 @@ const TITLES = {
 };
 const RENDER = { dash: renderDash, stock: renderStock, 'r-top': renderTop, 'r-slow': renderSlow, 'r-restock': renderRestock, 'r-move': renderMove, 'r-xfer': renderXfer, 'r-neg': renderNeg, 'r-month': renderMonth, 'r-prod': renderProdR, 'r-pvs': renderPvs, 'r-wire': renderWire, 'r-inv': renderInv, 'r-item': renderItem, 'r-checks': renderChecks };
 let ROLE = 'mgmt', CUR = 'dash';
+// Help (help.js, F1): the topic of the page on screen
+window.IMS_HELP_APP = 'dash';
+window.IMS_HELP_CONTEXT = () => ({ dash: 'd-overview', stock: 'd-stock', 'r-top': 'd-reports', 'r-slow': 'd-reports', 'r-restock': 'd-reports', 'r-move': 'd-reports', 'r-month': 'd-reports',
+  'r-xfer': 'd-xfer', 'r-neg': 'd-neg', 'r-prod': 'd-prod', 'r-pvs': 'd-prod', 'r-wire': 'd-wire', 'r-inv': 'd-turns', 'r-item': 'd-turns', 'r-checks': 'd-checks' })[CUR] || 'start';
 const ROLE_LABEL = { mgmt: 'Management admin', staff: 'Staff admin', user: 'User' };
 function allowed(t) { if (ROLE === 'user') return t === 'stock'; return true; }
 function showTab(t) {
