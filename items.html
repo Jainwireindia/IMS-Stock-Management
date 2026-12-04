@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>try{var q=new URLSearchParams(location.search),c=q.get("colour")||localStorage.getItem("ims.colour"),t=q.get("theme");if(c&&c!=="teal")document.documentElement.setAttribute("data-colour",c);if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Item Master · IMS Stock</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Crect x='1' y='1' width='28' height='28' rx='7' fill='%231f8a83'/%3E%3Cg stroke='%23fff' stroke-width='2'%3E%3Cpath d='M8 10h14M8 15h14M8 20h9'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+/* Item Master — same look as the entry tool (Teal / Violet, light / dark) */
+:root{--bg:#f4fbfa;--card:#ffffff;--ink:#0b191d;--muted:#4a6461;--line:#bfe0dc;--line2:#dcefec;--brand:#1f8a83;--brand-ink:#fff;--soft:#dff3f0;--head:#17766f;
+  --ok:#1d7a46;--ok-bg:#e1f3e8;--warn:#8a5d00;--warn-bg:#fff1cc;--bad:#b42318;--bad-bg:#fde6e3;--info:#2b4f86;--info-bg:#e5edf8;color-scheme:light}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#06110f;--card:#0d1f1d;--ink:#eaf6f4;--muted:#9cbab6;--line:#1f4a45;--line2:#173a36;--brand:#3fbfb5;--soft:#123c38;--head:#8fe0d7;
+  --ok:#6fd39a;--ok-bg:#173426;--warn:#f0c24b;--warn-bg:#3a3016;--bad:#ff8b80;--bad-bg:#3d1f1c;--info:#9db8ff;--info-bg:#1b2840;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#06110f;--card:#0d1f1d;--ink:#eaf6f4;--muted:#9cbab6;--line:#1f4a45;--line2:#173a36;--brand:#3fbfb5;--soft:#123c38;--head:#8fe0d7;
+  --ok:#6fd39a;--ok-bg:#173426;--warn:#f0c24b;--warn-bg:#3a3016;--bad:#ff8b80;--bad-bg:#3d1f1c;--info:#9db8ff;--info-bg:#1b2840;color-scheme:dark}
+:root[data-colour="violet"]{--brand:#5b2be0;--soft:#ece5ff;--line:#d6ccf7;--line2:#ebe6fb;--head:#4a1fd6;--bg:#f8f6ff}
+:root[data-colour="violet"][data-theme="dark"]{--brand:#7d5cff;--soft:#2a1b66;--line:#2f2560;--line2:#221b48;--head:#c4b2ff;--bg:#0d0821;--card:#171030}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Plus Jakarta Sans",system-ui,"Segoe UI",Roboto,sans-serif;font-weight:500}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 16px 8px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.top .ttl{display:flex;align-items:baseline;gap:8px;margin-right:6px}
+.top .ttl b{font-size:20px;font-weight:800;color:var(--head);letter-spacing:-.02em}
+.top .ttl span{color:var(--muted);font-size:13px}
+.top .sp{flex:1}
+input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 10px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--brand);outline-offset:-1px;border-color:transparent}
+#q{flex:1 1 220px;min-width:160px}
+.b{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:7px 13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.b:hover{border-color:var(--brand)} .b.p{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)} .b.d{color:var(--bad);border-color:var(--bad)}
+.b.sm{padding:3px 10px;font-size:12.5px;border-radius:7px}
+.b:disabled{opacity:.5;cursor:not-allowed}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;padding:6px 10px;font-size:12.5px;font-weight:600;cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0} .seg button.on{background:var(--brand);color:var(--brand-ink)}
+main{padding:10px 16px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.card h3{margin:0;font-size:14.5px;color:var(--head)}
+.msg{padding:9px 12px;border-radius:9px;margin:8px 0}
+.msg.ok{background:var(--ok-bg);color:var(--ok)} .msg.bad{background:var(--bad-bg);color:var(--bad)} .msg.warn{background:var(--warn-bg);color:var(--warn)} .msg.info{background:var(--info-bg);color:var(--info)}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:99px;white-space:nowrap}
+.t-ok{background:var(--ok-bg);color:var(--ok)} .t-warn{background:var(--warn-bg);color:var(--warn)} .t-bad{background:var(--bad-bg);color:var(--bad)} .t-info{background:var(--info-bg);color:var(--info)}
+.muted{color:var(--muted)} .small{font-size:12.5px}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line2);text-align:left;vertical-align:middle}
+th{font-size:12px;color:var(--head);font-weight:700;white-space:nowrap;position:sticky;top:0;background:var(--card);z-index:1}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td.pn b{font-weight:700}
+td.low{color:var(--bad);font-weight:700}
+input.lv{width:78px;text-align:right;padding:4px 7px;border-style:dashed}
+input.lv:focus{border-style:solid}
+td.lvv{font-weight:700}
+tr.ed>td{background:var(--soft);padding:12px}
+.eg{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px 14px}
+.eg label{display:grid;gap:3px;font-size:12px;color:var(--muted);font-weight:600}
+.eg label.w2{grid-column:span 2}
+.eg input,.eg select,.eg textarea{width:100%;color:var(--ink)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.rn{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px dashed var(--brand);background:var(--card)}
+.rn ul{margin:6px 0;padding-left:20px}
+.todo li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line2)}
+.todo ul{list-style:none;margin:6px 0 0;padding:0}
+.todo li.done{opacity:.55}
+.todo .tx{flex:1 1 300px}
+code{font:12.5px ui-monospace,Consolas,monospace;background:var(--line2);padding:1px 5px;border-radius:5px}
+.gate{max-width:520px;margin:12vh auto;text-align:center}
+.vars{max-width:260px;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* phones: each item a small card */
+@media (max-width:760px){
+  .top{padding:10px}
+  main{padding:8px 10px 30px}
+  #tbl thead{display:none}
+  #tbl,#tbl tbody{display:block}
+  #tbl tr.it{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 8px;padding:10px 8px;border-bottom:1px solid var(--line)}
+  #tbl tr.it td{border:0;padding:0;text-align:left!important}
+  #tbl tr.it td.pn{grid-column:1/-1}
+  #tbl tr.it td[data-l]::before{content:attr(data-l);display:block;font-size:10.5px;color:var(--muted);font-weight:700}
+  #tbl tr.it td.cat{grid-column:1/-1}
+  #tbl tr.it td.eb{grid-column:1/-1}
+  #tbl tr.ed{display:block} #tbl tr.ed td{display:block}
+  .eg label.w2{grid-column:auto}
+}
+</style>
+</head>
+<body>
+<div class="top" id="top">
+  <div class="ttl"><b>Item Master</b><span id="cnt"></span></div>
+  <input id="q" type="search" placeholder="Search item, other name or category" aria-label="Search items">
+  <select id="cat" aria-label="Category"><option value="">All categories</option></select>
+  <span class="seg" id="lv" role="group" aria-label="Levels"><button data-lv="" class="on">All</button><button data-lv="set">With levels</button><button data-lv="none">No levels</button><button data-lv="low">Below red</button></span>
+  <span class="sp"></span>
+  <button class="b" id="newBtn" hidden>+ New product</button>
+  <button class="b" id="reload" title="Read the sheet again">⟳</button>
+  <button class="b" id="helpBtn" title="Help (F1)">?</button>
+  <button class="b" id="own" hidden title="Open in its own window">↗</button>
+  <button class="b" id="close" hidden title="Back (Esc / F4)">✕ Close</button>
+</div>
+<main id="main">
+  <div id="msg"></div>
+  <div id="newForm" class="card" hidden></div>
+  <div id="todo"></div>
+  <div class="tw"><table id="tbl"></table></div>
+  <div id="more" style="margin-top:10px"></div>
+</main>
+<script src="help.js" defer></script>
+<script>
+'use strict';
+const VERSION = 'v1.0.1';   // Item Master
+const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwpYrxJhyc5gOd1ZABq3x0vYQdpmr2aixqcKCV8Sjv9Jo3IAdGboRMpHbW9_sSlA1aw/exec';
+const EMBED = new URLSearchParams(location.search).get('embed') === '1' && window.parent !== window;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const norm = s => String(s == null ? '' : s).toLowerCase().replace(/×/g, 'x').replace(/\s+/g, ' ').trim();
+const fmtN = v => v == null || v === '' ? '' : Number(v).toLocaleString('en-IN', { maximumFractionDigits: 3 });
+const S = { url: DEFAULT_URL, token: '', role: '', name: '', items: [], cats: [], todo: [], at: 0, f: { q: '', cat: '', lv: '' }, show: 200, edit: -1, rn: null, changed: false, busy: false };
+try { const s = JSON.parse(localStorage.getItem('ims.session') || 'null'); if (s && s.token) { S.token = s.token; S.role = s.role; S.name = s.name || ''; } S.url = localStorage.getItem('ims.url') || DEFAULT_URL; } catch (e) {}
+const STAFF = () => S.role === 'staff';
+window.IMS_HELP_APP = 'items'; window.IMS_HELP_CONTEXT = () => 'i-master';
+
+function tell(type) { if (EMBED) try { window.parent.postMessage({ ims: 'items', type }, location.origin); } catch (e) {} }
+function msg(t, cls) { $('msg').innerHTML = t ? '<div class="msg ' + (cls || 'info') + '">' + t + '</div>' : ''; }
+async function api(action, extra) {
+  const r = await fetch(S.url, { method: 'POST', body: JSON.stringify(Object.assign({ token: S.token, action, user: S.name }, extra || {})) });
+  const j = await r.json();
+  if (j && j.ok === false && j.auth) throw new Error(j.error + ' — log in again in the dashboard or the entry tool.');
+  return j;
+}
+
+/* ───── load ───── */
+async function load(quiet) {
+  if (!S.token || S.role === 'user' || !S.role) {
+    $('main').innerHTML = '<div class="gate card"><h3>Item Master</h3><p>For management and staff admins. Log in from the IMS Stock Dashboard or the entry tool, then open Item Master again.</p></div>';
+    return;
+  }
+  if (!quiet) msg('<span class="muted">Reading the sheet…</span>');
+  S.busy = true;
+  try {
+    const j = await api('items');
+    if (!j.ok) throw new Error(j.error || 'The sheet did not answer');
+    if (!j.items) throw new Error('Deploy Sheet Script v2.7.0 (New version) to use the Item Master.');
+    S.items = j.items; S.cats = j.cats || []; S.todo = j.todo || []; S.at = Date.now(); S.role = j.role || S.role; S.roCols = j.roCols || [];
+    msg('');
+    fillCats(); render();
+  } catch (e) { msg(esc(e.message), 'bad'); }
+  S.busy = false;
+}
+function fillCats() {
+  const used = [...new Set(S.items.map(i => i.c).filter(Boolean))];
+  const list = S.cats.length ? S.cats.concat(used.filter(c => !S.cats.some(x => norm(x) === norm(c)))) : used.sort();
+  const cur = $('cat').value;
+  $('cat').innerHTML = '<option value="">All categories</option>' + list.map(c => '<option' + (c === cur ? ' selected' : '') + '>' + esc(c) + '</option>').join('');
+}
+
+/* ───── list ───── */
+function visible() {
+  const q = norm(S.f.q), words = q.split(' ').filter(Boolean);
+  return S.items.map((it, i) => [it, i]).filter(([it]) => {
+    if (S.f.cat && it.c !== S.f.cat) return false;
+    const has = it.red != null || it.green != null;
+    if (S.f.lv === 'set' && !has) return false;
+    if (S.f.lv === 'none' && has) return false;
+    if (S.f.lv === 'low' && !(it.red != null && it.tot < it.red)) return false;
+    if (words.length) { const t = norm(it.p + ' ' + it.c + ' ' + (it.vars || []).join(' ')); if (!words.every(w => t.includes(w))) return false; }
+    return true;
+  });
+}
+function lvCell(it, i, f) {
+  const v = it[f];
+  if (v == null) return '<td class="n" data-l="' + (f === 'red' ? 'Red' : 'Green') + '"><input class="lv" data-i="' + i + '" data-f="' + f + '" inputmode="decimal" placeholder="type" title="Type the ' + f + ' level and press Enter"></td>';
+  return '<td class="n lvv" data-l="' + (f === 'red' ? 'Red' : 'Green') + '">' + fmtN(v) + '</td>';
+}
+function render() {
+  const rows = visible(), st = STAFF();
+  $('cnt').textContent = rows.length === S.items.length ? S.items.length + ' items' : rows.length + ' of ' + S.items.length + ' items';
+  $('newBtn').hidden = !st;
+  let h = '<thead><tr><th>Item</th><th>Category</th><th class="n">WH</th><th class="n">BB2</th><th class="n">BB1</th><th class="n">Total</th><th class="n">Red</th><th class="n">Green</th>' +
+    (st ? '<th>Wire used</th><th class="n">Avg kg</th><th>Lead time</th><th>Purchaser</th><th>Other names</th>' : '') + '<th></th></tr></thead><tbody>';
+  rows.slice(0, S.show).forEach(([it, i]) => {
+    const low = it.red != null && it.tot < it.red;
+    h += '<tr class="it"><td class="pn"><b>' + esc(it.p) + '</b>' + (it.ws ? ' <span class="tag t-info" title="Has a wire split (two wires)">split</span>' : '') + (!it.h ? ' <span class="tag t-warn" title="Not in the HELPER SHEET">not in helper</span>' : '') + '</td>' +
+      '<td class="cat small muted" data-l="Category">' + esc(it.c) + '</td>' +
+      '<td class="n" data-l="WH">' + fmtN(it.WH) + '</td><td class="n" data-l="BB2">' + fmtN(it.BB2) + '</td><td class="n" data-l="BB1">' + fmtN(it.BB1) + '</td>' +
+      '<td class="n' + (low ? ' low' : '') + '" data-l="Total" title="' + (low ? 'Below the red level' : '') + '">' + fmtN(it.tot) + '</td>' + lvCell(it, i, 'red') + lvCell(it, i, 'green') +
+      (st ? '<td class="small" data-l="Wire used">' + esc(it.wire) + '</td><td class="n" data-l="Avg kg">' + fmtN(it.avg) + '</td><td class="small" data-l="Lead time">' + esc(it.lead) + '</td><td class="small" data-l="Purchaser">' + esc(it.buyer) + '</td>' +
+        '<td data-l="Other names"><div class="vars" title="' + esc((it.vars || []).join('; ')) + '">' + esc((it.vars || []).join('; ')) + '</div></td>' : '') +
+      '<td class="eb"><button class="b sm" data-edit="' + i + '">' + (S.edit === i ? 'Close' : 'Edit') + '</button></td></tr>';
+    if (S.edit === i) h += '<tr class="ed"><td colspan="' + (st ? 14 : 9) + '">' + editForm(it, i) + '</td></tr>';
+  });
+  $('tbl').innerHTML = h + '</tbody>';
+  $('more').innerHTML = rows.length > S.show ? '<button class="b" id="showMore">Show ' + Math.min(200, rows.length - S.show) + ' more (' + (rows.length - S.show) + ' left)</button>' : '';
+  renderTodo();
+}
+
+/* ───── edit a row ───── */
+function catSelect(cur, id) {
+  const list = S.cats.length ? S.cats : [...new Set(S.items.map(i => i.c).filter(Boolean))].sort();
+  return '<select id="' + id + '">' + list.map(c => '<option' + (norm(c) === norm(cur) ? ' selected' : '') + '>' + esc(c) + '</option>').join('') +
+    (list.some(c => norm(c) === norm(cur)) || !cur ? '' : '<option selected>' + esc(cur) + '</option>') + (STAFF() ? '<option value="__new">+ New category…</option>' : '') + '</select>' +
+    '<input id="' + id + 'New" placeholder="New category name" hidden style="margin-top:4px">';
+}
+function editForm(it, i) {
+  const st = STAFF(), v = x => esc(x == null ? '' : x);
+  let h = '<div class="eg">' +
+    '<label class="w2">Item name <input id="eName" value="' + v(it.p) + '" autocomplete="off"></label>' +
+    '<label>Category ' + catSelect(it.c, 'eCat') + '</label>' +
+    '<label>Red level <input id="eRed" value="' + v(it.red) + '" inputmode="decimal"></label>' +
+    '<label>Green level <input id="eGreen" value="' + v(it.green) + '" inputmode="decimal"></label>';
+  if (st) h += '<label>Wire used <input id="eWire" value="' + v(it.wire) + '" placeholder="e.g. GIW 3.2mm"></label>' +
+    '<label>Average weight (kg) <input id="eAvg" value="' + v(it.avg) + '" inputmode="decimal"></label>' +
+    '<label>Lead time <input id="eLead" value="' + v(it.lead) + '" placeholder="days"></label>' +
+    '<label>Lead purchaser <input id="eBuyer" value="' + v(it.buyer) + '"></label>' +
+    '<label class="w2">Other names (separate with ;) <textarea id="eVars" rows="2">' + v((it.vars || []).join('; ')) + '</textarea></label>';
+  h += '</div>';
+  if (S.rn && S.rn.i === i) h += renameBox();
+  h += '<div class="acts"><button class="b p" data-save="' + i + '">Save</button><button class="b" data-cancel="1">Cancel</button><span id="edMsg" class="small"></span></div>';
+  return h;
+}
+function renameBox() {
+  const r = S.rn;
+  return '<div class="rn"><b>' + (r.merge ? 'Merge' : 'Rename') + ' everywhere:</b> <code>' + esc(r.from) + '</code> → <code>' + esc(r.to) + '</code>' +
+    (r.merge ? '<div class="msg bad" style="margin:8px 0"><b>' + esc(r.to) + ' already exists.</b> All entries of ' + esc(r.from) + ' move to it, and its own rows (HELPER SHEET, Restock Order, item finder…) are cleared. This cannot be undone here.</div>' : '') +
+    '<ul class="small">' + (r.places.length ? r.places.map(p => '<li>' + esc(p.label) + ': <b>' + p.n + '</b> ' + (p.n === 1 ? 'cell' : 'cells') + (p.skip ? ' <span class="tag t-warn">' + p.skip + ' formula cell(s) not written: they update by themselves</span>' : '') + '</li>').join('') : '<li>No cells hold this name.</li>') + '</ul>' +
+    '<div class="small muted">Afterwards do the same in the original IMS sheet: it is put in the list "For the original sheet".</div>' +
+    '<div class="acts"><button class="b ' + (r.merge ? 'd' : 'p') + '" id="rnGo">' + (r.merge ? 'Merge everywhere' : 'Rename everywhere') + '</button><button class="b" id="rnBack">Back</button></div></div>';
+}
+function readEdit(it) {
+  const set = {}, st = STAFF(), num = id => { const t = $(id).value.trim(); return t === '' ? '' : Number(t.replace(/,/g, '')); };
+  const same = (a, b) => (a == null ? '' : String(a)) === (b == null ? '' : String(b));
+  let cat = $('eCat').value; if (cat === '__new') cat = $('eCatNew').value.trim();
+  if (norm(cat) !== norm(it.c)) set.cat = cat;
+  const red = num('eRed'), green = num('eGreen');
+  if (!same(red, it.red)) set.red = red;
+  if (!same(green, it.green)) set.green = green;
+  if (st) {
+    const wire = $('eWire').value.trim(), avg = num('eAvg'), lead = $('eLead').value.trim(), buyer = $('eBuyer').value.trim();
+    const vars = $('eVars').value.split(/[;\n]/).map(x => x.trim()).filter(Boolean).join('; ');
+    if (!same(wire, it.wire)) set.wire = wire; if (!same(avg, it.avg)) set.avg = avg; if (!same(lead, it.lead)) set.lead = lead; if (!same(buyer, it.buyer)) set.buyer = buyer;
+    if (vars !== (it.vars || []).join('; ')) set.vars = vars;
+  }
+  return { name: $('eName').value.replace(/\s+/g, ' ').trim(), set, newCat: $('eCat').value === '__new' };
+}
+function checkSet(set) {
+  for (const k of ['red', 'green', 'avg']) if (k in set && set[k] !== '' && !(set[k] >= 0)) return (k === 'avg' ? 'Average weight' : k === 'red' ? 'Red level' : 'Green level') + ' must be a number, 0 or more';
+  return '';
+}
+async function saveSet(it, set, newCat) {
+  const j = await api('itemSet', { prod: it.p, set, newCategory: !!newCat });
+  if (!j.ok) throw new Error(j.error);
+  ['cat', 'red', 'green', 'wire', 'avg', 'lead', 'buyer'].forEach(k => { if (k in set) it[k === 'cat' ? 'c' : k] = set[k] === '' ? (['red', 'green', 'avg'].includes(k) ? null : '') : set[k]; });
+  if ('vars' in set) it.vars = set.vars ? set.vars.split(';').map(x => x.trim()).filter(Boolean) : [];
+  if (newCat && set.cat && !S.cats.includes(set.cat)) S.cats.push(set.cat);
+  if (j.changes && j.changes.length) { S.changed = true; tell('changed'); }
+  return j;
+}
+async function onSave(i) {
+  const it = S.items[i], e = readEdit(it), m = $('edMsg');
+  const bad = checkSet(e.set); if (bad) { m.innerHTML = '<span class="tag t-bad">' + esc(bad) + '</span>'; return; }
+  const r = 'red' in e.set ? e.set.red : it.red, g = 'green' in e.set ? e.set.green : it.green;
+  if (r !== '' && r != null && g !== '' && g != null && Number(g) < Number(r)) { m.innerHTML = '<span class="tag t-bad">Green level is below the red level</span>'; return; }
+  if (!e.name) { m.innerHTML = '<span class="tag t-bad">The item name is empty</span>'; return; }
+  if (e.set.cat === '') { m.innerHTML = '<span class="tag t-bad">Type the new category</span>'; return; }
+  m.innerHTML = '<span class="muted">Checking…</span>';
+  try {
+    if (e.name !== it.p) {   // rename / merge: first show where the name is
+      const j = await api('itemRename', { from: it.p, to: e.name, preview: true });
+      if (!j.ok) throw new Error(j.error);
+      S.rn = Object.assign({ i, pending: e }, j); S.pendingEdit = e; render(); return;
+    }
+    if (!Object.keys(e.set).length) { S.edit = -1; render(); return; }
+    m.innerHTML = '<span class="muted">Saving…</span>';
+    const j = await saveSet(it, e.set, e.newCat);
+    S.edit = -1; render();
+    msg('Saved: ' + esc(it.p) + (j.warn && j.warn.length ? ' <span class="tag t-warn">' + esc(j.warn.join(' · ')) + '</span>' : '') + '. Do the same in the original sheet (list below).', j.warn && j.warn.length ? 'warn' : 'ok');
+    refreshTodo();
+  } catch (x) { m.innerHTML = '<span class="tag t-bad">' + esc(x.message) + '</span>'; }
+}
+async function onRename() {
+  const r = S.rn, btn = $('rnGo');
+  if (r.merge && !btn.dataset.sure) { btn.dataset.sure = '1'; btn.textContent = 'Press again to merge'; return; }
+  btn.disabled = true; btn.textContent = r.merge ? 'Merging…' : 'Renaming…';
+  try {
+    const j = await api('itemRename', { from: r.from, to: r.to });
+    if (!j.ok) throw new Error(j.error);
+    S.changed = true; tell('changed');
+    const e = S.pendingEdit, keep = S.items.find(x => x.p === j.to && x !== S.items[r.i]);
+    const it = S.items[r.i];
+    if (j.merge && keep) S.items.splice(r.i, 1); else it.p = j.to;
+    const target = j.merge && keep ? keep : it;
+    let extra = '';
+    if (e && Object.keys(e.set).length) { try { await saveSet(target, e.set, e.newCat); } catch (x) { extra = ' The other changes were not saved: ' + esc(x.message); } }
+    S.rn = null; S.edit = -1; S.pendingEdit = null;
+    msg((j.merge ? 'Merged into ' : 'Renamed to ') + '<b>' + esc(j.to) + '</b> everywhere in the tool sheet. Now do the same in the original IMS sheet (list below).' + extra, extra ? 'warn' : 'ok');
+    await load(true);
+  } catch (x) { btn.disabled = false; btn.textContent = r.merge ? 'Merge everywhere' : 'Rename everywhere'; $('edMsg').innerHTML = '<span class="tag t-bad">' + esc(x.message) + '</span>'; }
+}
+
+/* blank red / green: type, Enter (or click away) saves it and locks it */
+async function saveLevel(inp) {
+  const i = +inp.dataset.i, f = inp.dataset.f, it = S.items[i], t = inp.value.trim();
+  if (t === '' || inp.dataset.busy) return;
+  const v = Number(t.replace(/,/g, ''));
+  if (!(v >= 0)) { inp.style.borderColor = 'var(--bad)'; inp.title = 'A number, 0 or more'; return; }
+  const other = f === 'red' ? it.green : it.red;
+  if (other != null && (f === 'red' ? v > other : v < other)) { inp.style.borderColor = 'var(--bad)'; msg('Green level must not be below the red level (' + esc(it.p) + ').', 'bad'); return; }
+  inp.dataset.busy = '1'; inp.disabled = true;
+  try { await saveSet(it, { [f]: v }); msg('Saved ' + (f === 'red' ? 'red' : 'green') + ' level ' + fmtN(v) + ' for ' + esc(it.p) + '.', 'ok'); render(); refreshTodo(); }
+  catch (x) { inp.disabled = false; delete inp.dataset.busy; msg(esc(x.message), 'bad'); }
+}
+
+/* ───── for the original sheet ───── */
+async function refreshTodo() { try { const j = await api('items'); if (j.ok && j.todo) { S.todo = j.todo; renderTodo(); } } catch (e) {} }
+function renderTodo() {
+  const open = S.todo.filter(t => t.st !== 'DONE'), done = S.todo.filter(t => t.st === 'DONE');
+  if (!S.todo.length) { $('todo').innerHTML = ''; return; }
+  const li = t => {
+    const d = t.d || {}, fr = d.type === 'rename' || d.type === 'merge';
+    return '<li class="' + (t.st === 'DONE' ? 'done' : '') + '"><span class="tx">' + esc(t.text) + ' <span class="muted small">· ' + esc(t.at) + (t.by ? ' · ' + esc(t.by) : '') + '</span>' +
+      (fr && t.st !== 'DONE' ? '<br><span class="small muted">Original sheet: Edit → Find and replace → Find <code>' + esc(d.from) + '</code> Replace with <code>' + esc(d.to) + '</code>, tick "Match entire cell contents", Replace all' + (d.type === 'merge' ? ', then delete the old row in HELPER SHEET / Restock Order' : '') + '.</span>' : '') + '</span>' +
+      (fr && t.st !== 'DONE' ? '<button class="b sm" data-copy="' + esc(d.from) + '">Copy old</button><button class="b sm" data-copy="' + esc(d.to) + '">Copy new</button>' : '') +
+      '<button class="b sm" data-done="' + esc(t.id) + '" data-st="' + (t.st === 'DONE' ? '0' : '1') + '">' + (t.st === 'DONE' ? 'Not done' : '✓ Done in original') + '</button></li>';
+  };
+  $('todo').innerHTML = '<details class="card todo"' + (open.length ? ' open' : '') + '><summary><h3 style="display:inline">For the original sheet</h3> <span class="tag ' + (open.length ? 't-warn">' + open.length + ' to do' : 't-ok">all done') + '</span></summary>' +
+    '<p class="small muted" style="margin:6px 0 0">The tools never write in the original IMS sheet: make these changes there by hand, then tick them.</p><ul>' + open.map(li).join('') + done.slice(0, 15).map(li).join('') + '</ul></details>';
+}
+
+/* ───── new product (staff) ───── */
+function showNew() {
+  const f = $('newForm');
+  f.hidden = !f.hidden;
+  if (f.hidden) return;
+  f.innerHTML = '<h3>New product</h3><div class="eg" style="margin-top:8px"><label class="w2">Item name <input id="nName" placeholder="Name as it should appear"></label><label>Category ' + catSelect('', 'nCat') + '</label></div>' +
+    '<div class="acts"><button class="b p" id="nSave">Add to HELPER SHEET</button><button class="b" id="nCancel">Cancel</button><span id="nMsg" class="small"></span></div>';
+  $('nName').focus();
+}
+async function addNew() {
+  const name = $('nName').value.replace(/\s+/g, ' ').trim(); let cat = $('nCat').value; const isNew = cat === '__new'; if (isNew) cat = $('nCatNew').value.trim();
+  if (!name || !cat) { $('nMsg').innerHTML = '<span class="tag t-bad">Name and category are needed</span>'; return; }
+  if (S.items.some(i => norm(i.p) === norm(name))) { $('nMsg').innerHTML = '<span class="tag t-bad">' + esc(name) + ' is already in the list</span>'; return; }
+  $('nMsg').innerHTML = '<span class="muted">Adding…</span>';
+  try {
+    const j = await api('addProduct', { name, category: cat, newCategory: isNew });
+    if (!j.ok) throw new Error(j.error);
+    S.changed = true; tell('changed'); $('newForm').hidden = true; msg('Added <b>' + esc(name) + '</b> (' + esc(cat) + '). Add it to the original sheet\'s HELPER SHEET too (Copy to original sheet lists it).', 'ok'); await load(true);
+  } catch (x) { $('nMsg').innerHTML = '<span class="tag t-bad">' + esc(x.message) + '</span>'; }
+}
+
+/* ───── events ───── */
+$('q').addEventListener('input', e => { S.f.q = e.target.value; S.show = 200; render(); });
+$('cat').addEventListener('change', e => { S.f.cat = e.target.value; S.show = 200; render(); });
+$('lv').addEventListener('click', e => { const b = e.target.closest('[data-lv]'); if (!b) return; S.f.lv = b.dataset.lv; $('lv').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); S.show = 200; render(); });
+$('reload').onclick = () => load();
+$('newBtn').onclick = showNew;
+$('helpBtn').onclick = () => window.IMSHelp && window.IMSHelp.open('i-master');
+$('close').onclick = () => tell('close');
+$('own').onclick = () => { window.open(location.pathname, '_blank'); tell('close'); };
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (t.id === 'showMore') { S.show += 200; render(); return; }
+  const ed = t.closest('[data-edit]'); if (ed) { const i = +ed.dataset.edit; S.edit = S.edit === i ? -1 : i; S.rn = null; render(); return; }
+  const sv = t.closest('[data-save]'); if (sv) { onSave(+sv.dataset.save); return; }
+  if (t.closest('[data-cancel]')) { S.edit = -1; S.rn = null; render(); return; }
+  if (t.id === 'rnGo') { onRename(); return; }
+  if (t.id === 'rnBack') { S.rn = null; render(); return; }
+  if (t.id === 'nSave') { addNew(); return; }
+  if (t.id === 'nCancel') { $('newForm').hidden = true; return; }
+  const cp = t.closest('[data-copy]'); if (cp) { const o = cp.textContent; navigator.clipboard && navigator.clipboard.writeText(cp.dataset.copy).then(() => { cp.textContent = 'Copied'; setTimeout(() => { cp.textContent = o; }, 1500); }).catch(() => {}); return; }
+  const dn = t.closest('[data-done]'); if (dn) { const id = dn.dataset.done, done = dn.dataset.st === '1'; dn.disabled = true;
+    api('itemDone', { id, done }).then(j => { if (j.ok) { const x = S.todo.find(y => y.id === id); if (x) x.st = done ? 'DONE' : 'TO DO'; } renderTodo(); }).catch(x => msg(esc(x.message), 'bad')); return; }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.matches('input.lv')) saveLevel(t);
+  if (t.id === 'eCat' || t.id === 'nCat') { const n = $(t.id + 'New'); if (n) { n.hidden = t.value !== '__new'; if (!n.hidden) n.focus(); } }
+});
+document.addEventListener('keydown', e => {
+  if (e.target.matches && e.target.matches('input.lv') && e.key === 'Enter') { e.preventDefault(); e.target.blur(); return; }
+  if (e.key === 'F4') { e.preventDefault(); if (EMBED) tell('close'); return; }
+  if (e.key === 'Escape') {
+    if (window.IMSHelp && window.IMSHelp.isOpen && window.IMSHelp.isOpen()) return;
+    if (S.rn) { S.rn = null; render(); return; }
+    if (S.edit >= 0) { S.edit = -1; render(); return; }
+    if (EMBED) tell('close');
+  }
+});
+window.addEventListener('message', e => { if (e.origin !== location.origin || !e.data || e.data.ims !== 'host') return;
+  if (e.data.type === 'shown' && Date.now() - S.at > 60000 && !S.busy && S.edit < 0) load(true);
+  if (e.data.type === 'theme') { const d = document.documentElement; if (e.data.theme) d.setAttribute('data-theme', e.data.theme); else d.removeAttribute('data-theme'); if (e.data.colour && e.data.colour !== 'teal') d.setAttribute('data-colour', e.data.colour); else d.removeAttribute('data-colour'); }
+});
+if (EMBED) { $('close').hidden = false; $('own').hidden = false; }
+load();
+</script>
+</body>
+</html>

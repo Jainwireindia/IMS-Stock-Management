@@ -105,6 +105,11 @@ body.collapsed.ingroup #subnav{display:flex}
 tr.bdet>td{background:var(--soft);padding:8px 10px!important}
 .bdet table{font-size:12.5px;width:100%}
 .wsplit{color:var(--brand);font-weight:600;white-space:nowrap}
+#itemsOv{position:fixed;inset:0;z-index:2147482000;background:rgba(5,15,14,.38);padding:14px}
+#itemsOv[hidden]{display:none}
+#itemsOv iframe{display:block;width:100%;height:100%;border:0;border-radius:14px;background:var(--bg);box-shadow:0 24px 70px rgba(0,0,0,.35)}
+@media (max-width:700px){#itemsOv{padding:0}#itemsOv iframe{border-radius:0}}
+
 tr.addl>td{padding:2px 8px 10px!important;border-bottom:1px solid var(--line)}
 tbody tr.addl:hover td{background:none}
 button.addl{font:inherit;font-size:12.5px;font-weight:600;min-height:30px;padding:4px 14px;border:1px dashed var(--line);border-radius:8px;background:transparent;color:var(--muted);cursor:pointer}
@@ -514,6 +519,7 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
   <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></g></symbol>
   <symbol id="i-count" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5V3.5h6v1"/><path d="M8.5 11l2 2 4-4"/><path d="M8.5 16.5h7"/></g></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="7" height="15" rx="1.5"/><rect x="13.5" y="4.5" width="7" height="15" rx="1.5"/><path d="M5.5 9h3M5.5 12.5h3M15.5 9h3M15.5 12.5h3"/></g></symbol>
+  <symbol id="i-items" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M7.5 8.5h9M7.5 12h9M7.5 15.5h5.5"/></g></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6l-6 6 6 6"/><path d="M4 12h16"/></g></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4.4L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.6 4.4L20 16"/><path d="M20 20.5V16h-4.5"/></g></symbol>
 </svg>
@@ -552,6 +558,7 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
       <a data-t="xfer">Godown transfer</a>
     </div>
     <a id="toCheck" href="sheet-check.html" target="_blank" title="Compare the Original IMS sheet with the Entry copy (opens in a new tab)"><svg width="20" height="20"><use href="#i-check"/></svg><span class="lbl">Sheet check ↗</span></a>
+    <a id="toItems" href="#" title="Item Master: every product, levels, rename (F4)"><svg width="20" height="20"><use href="#i-items"/></svg><span class="lbl">Item Master</span><span class="lbl" style="margin-left:auto;font-size:11px;opacity:.7">F4</span></a>
     <a data-t="count"><svg width="20" height="20"><use href="#i-count"/></svg><span class="lbl">Stock count</span></a>
     <a data-t="copy"><svg width="20" height="20"><use href="#i-copy"/></svg><span class="lbl">Copy to original sheet</span></a>
     <a data-t="set"><svg width="20" height="20"><use href="#i-set"/></svg><span class="lbl">Settings</span></a>
@@ -736,6 +743,7 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
       <button class="b" id="cpToday">Today</button>
       <button class="b" id="cpLoad">Show</button>
       <a class="b p" id="cpOpenO" href="https://docs.google.com/spreadsheets/d/1chKSz8QzTCTq6rfvbCcpJd0CsdkzyLIh2w09PBX3nS4/edit" target="_blank" rel="noopener">Open original sheet ↗</a>
+      <a class="b" id="cpOpenT" href="https://docs.google.com/spreadsheets/d/1P3BXkVdwozeCCbI852emvE3ILF21HZ3ANpH8jHZ6Kqo/edit" target="_blank" rel="noopener" title="The tool's own sheet (where the tool saves)">Open tool sheet ↗</a>
       <button class="b" id="cpClrAll" title="Hide every copied row of this day (all three tabs)">Clear all copied</button>
       <button class="b" id="cpUndo" hidden>Undo last clear</button>
       <span class="muted small" id="cpMsg"></span>
@@ -809,8 +817,8 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
 <script src="../help.js" defer></script>
 <script>
 'use strict';
-const VERSION = 'v3.0.2';
-const SHEET_SCRIPT = 'v2.6.0';
+const VERSION = 'v3.1.2';
+const SHEET_SCRIPT = 'v2.7.2';
 const ORIG_URL = 'https://docs.google.com/spreadsheets/d/1chKSz8QzTCTq6rfvbCcpJd0CsdkzyLIh2w09PBX3nS4/edit';   // the original IMS sheet (MIS)
 const DASH_URL = '../';   // the IMS Stock Dashboard (same site, one folder up)
 const LOCS = ['WH', 'BB2', 'BB1'];
@@ -2772,7 +2780,7 @@ const TITLES = {
   quick: ['Quick entry', 'Purchases, returns, small sales, usage and corrections'],
   xfer: ['Godown transfer', 'One entry writes both sides of a transfer'],
   count: ['Stock count', 'Physical count in a godown, compared with the tool stock; corrections later'],
-  copy: ['Copy to original sheet', 'Today’s rows of STOCK IN, STOCK OUT and HELPER SHEET, ready to paste'],
+  copy: ['Copy to original sheet', 'Today’s rows of HELPER SHEET, STOCK IN and STOCK OUT, ready to paste'],
   set: ['Settings', 'Login, connection, production messages, sync report']
 };
 const lastSub = { entries: 'prod' };
@@ -3209,7 +3217,8 @@ async function scDoCorrect(pick, date) {
    Copy puts the rows on the clipboard as tab-separated text: pasted into Google Sheets they fill the cells A, B, C …
    Copied rows are remembered in this browser (per day, tab, row and content) and shown faded; copying again is allowed. */
 const CP = { data: null, busy: false };
-const CPTABS = [['IN', 'STOCK IN', ['Date', 'Product', 'Qty in', 'Location', 'Type', 'Godown']], ['OUT', 'STOCK OUT', ['Date', 'Product', 'Qty out', 'Location', 'Type', 'Godown']], ['HELP', 'HELPER SHEET', ['Product', 'Category']]];
+// HELPER SHEET first: a new product must be in the original sheet's list before its STOCK IN / OUT rows are pasted
+const CPTABS = [['HELP', 'HELPER SHEET', ['Product', 'Category']], ['IN', 'STOCK IN', ['Date', 'Product', 'Qty in', 'Location', 'Type', 'Godown']], ['OUT', 'STOCK OUT', ['Date', 'Product', 'Qty out', 'Location', 'Type', 'Godown']]];
 function cpStore() { try { return JSON.parse(localStorage.getItem('imsEntry.copied') || '{}'); } catch (e) { return {}; } }
 function cpSave(o) {
   try {   // keep 30 days
@@ -3253,7 +3262,7 @@ async function loadToday(quiet) {
     const j = await api('today', { day, earlier: 7 });
     if (!j.ok) throw new Error(j.error === 'Unknown action' || /not allowed|unknown/i.test(j.error || '') ? 'The sheet script is older than ' + SHEET_SCRIPT + '. Paste the new Code.gs and deploy a new version.' : j.error);
     if (!j.tabs) throw new Error('The sheet script is older than ' + SHEET_SCRIPT + '. Paste the new Code.gs and deploy a new version.');
-    CP.data = j; $('cpMsg').textContent = 'Checked ' + hmNow(); renderCopy();
+    CP.data = j; { const o = cpLink('orig'), t = cpLink('tool'); if (o) $('cpOpenO').href = o; if (t) $('cpOpenT').href = t; } $('cpMsg').textContent = 'Checked ' + hmNow(); renderCopy();
   } catch (e) { $('cpMsg').textContent = e.message === 'Failed to fetch' ? 'Could not reach the sheet script.' : e.message; }
   finally { CP.busy = false; }
 }
@@ -3708,6 +3717,46 @@ function afterStart() {
 })();
 
 const PWA_SW = '../sw.js', PWA_SCOPE = '../', PWA_PILL = 'conn', PWA_NAME = 'IMS Stock';
+const ITEMS_URL = '../items.html', ITEMS_ALLOWED = () => !!S.token, ITEMS_REFRESH = () => { try { syncNow(true); } catch (e) {} };
+/* ───────── Item Master (items.html) opened over this page: F4, or its button ─────────
+   The page underneath keeps everything as it was; ✕ / Esc / F4 in the Item Master comes back here. */
+const IM = { changed: false };
+function itemsAllowed() { return ITEMS_ALLOWED(); }
+function itemsTheme() {
+  const d = document.documentElement, t = d.getAttribute('data-theme');
+  return { theme: t === 'dark' || t === 'light' ? t : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'), colour: d.getAttribute('data-colour') || 'teal' };
+}
+function itemsPost(m) { const f = document.querySelector('#itemsOv iframe'); if (f && f.contentWindow) try { f.contentWindow.postMessage(Object.assign({ ims: 'host' }, m), location.origin); } catch (e) {} }
+function itemsOpen() {
+  if (!itemsAllowed()) return;
+  let o = document.getElementById('itemsOv');
+  const th = itemsTheme();
+  if (!o) {
+    o = document.createElement('div'); o.id = 'itemsOv'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Item Master');
+    o.innerHTML = '<iframe title="Item Master" src="' + ITEMS_URL + '?embed=1&theme=' + th.theme + '&colour=' + th.colour + '"></iframe>';
+    o.addEventListener('click', e => { if (e.target === o) itemsClose(); });
+    document.body.appendChild(o);
+  } else { itemsPost({ type: 'theme', theme: th.theme, colour: th.colour }); itemsPost({ type: 'shown' }); }
+  o.hidden = false;
+  setTimeout(() => { try { o.querySelector('iframe').focus(); } catch (e) {} }, 60);
+}
+function itemsClose() {
+  const o = document.getElementById('itemsOv'); if (!o || o.hidden) return;
+  o.hidden = true;
+  if (IM.changed) { IM.changed = false; ITEMS_REFRESH(); }   // names / levels changed: read the sheet again
+}
+const itemsOpenNow = () => { const o = document.getElementById('itemsOv'); return !!(o && !o.hidden); };
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin || !e.data || e.data.ims !== 'items') return;
+  if (e.data.type === 'close') itemsClose();
+  if (e.data.type === 'changed') IM.changed = true;
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'F4' || e.altKey) return;
+  e.preventDefault(); itemsOpenNow() ? itemsClose() : itemsOpen();
+}, true);
+document.addEventListener('click', e => { const b = e.target.closest('#toItems, #apItems'); if (!b) return; e.preventDefault(); if (b.id === 'apItems' && typeof apToggle === 'function') apToggle(false); itemsOpen(); });
+
 function apSyncHTML() {
   const row = (k, v) => '<div class="ap-row"><span class="muted">' + k + '</span><b>' + v + '</b></div>';
   const wait = OB.items.filter(i => i.state === 'waiting' || i.state === 'sending').length, err = OB.items.filter(i => i.state === 'error').length;

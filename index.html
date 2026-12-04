@@ -479,6 +479,10 @@ table[data-tid="cs"] .csm{display:none}
 #toTop.show{opacity:1;transform:none;pointer-events:auto}
 #toTop:hover{filter:brightness(1.1)}
 @media print{#toTop{display:none}}
+#itemsOv{position:fixed;inset:0;z-index:2147482000;background:rgba(5,15,14,.38);padding:14px}
+#itemsOv[hidden]{display:none}
+#itemsOv iframe{display:block;width:100%;height:100%;border:0;border-radius:14px;background:var(--bg);box-shadow:0 24px 70px rgba(0,0,0,.35)}
+@media (max-width:700px){#itemsOv{padding:0}#itemsOv iframe{border-radius:0}}
 a.hlink{font-weight:600;color:var(--brand);white-space:nowrap;cursor:pointer}
 a.hlink::before{content:"?";display:inline-grid;place-items:center;width:15px;height:15px;margin-right:3px;border-radius:50%;background:var(--brand);color:#fff;font-size:10.5px;font-weight:800;vertical-align:1px}
 </style>
@@ -598,7 +602,7 @@ a.hlink::before{content:"?";display:inline-grid;place-items:center;width:15px;he
 <script>
 'use strict';
 /* ───────── shell: login, loading the data, theme ───────── */
-const VERSION = 'v1.6.0', SHEET_SCRIPT = 'v2.3.1', ENTRY_URL = 'entry/';
+const VERSION = 'v1.7.0', SHEET_SCRIPT = 'v2.3.1', ENTRY_URL = 'entry/';
 const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwpYrxJhyc5gOd1ZABq3x0vYQdpmr2aixqcKCV8Sjv9Jo3IAdGboRMpHbW9_sSlA1aw/exec';   // new sheet (06-11-2026)
 // the old sheet's address, if a browser still has it saved, is dropped so it uses the new sheet
 try { if (localStorage.getItem('ims.url') === 'https://script.google.com/macros/s/AKfycbws7kmv6v4aR-UvP22BTQS7DtoMMFbrv4aKdbseCPuthXisC3wI7e9U-SOWMU_uDng/exec') localStorage.removeItem('ims.url'); } catch (e) {}
@@ -914,6 +918,46 @@ async function startShell() {
 }
 
 const PWA_SW = 'sw.js', PWA_SCOPE = './', PWA_PILL = 'asOf', PWA_NAME = 'IMS Stock Dashboard';
+const ITEMS_URL = 'items.html', ITEMS_ALLOWED = () => !!SH.token && SH.role !== 'user', ITEMS_REFRESH = () => { try { sync({ manual: true, full: true }); } catch (e) {} };
+/* ───────── Item Master (items.html) opened over this page: F4, or its button ─────────
+   The page underneath keeps everything as it was; ✕ / Esc / F4 in the Item Master comes back here. */
+const IM = { changed: false };
+function itemsAllowed() { return ITEMS_ALLOWED(); }
+function itemsTheme() {
+  const d = document.documentElement, t = d.getAttribute('data-theme');
+  return { theme: t === 'dark' || t === 'light' ? t : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'), colour: d.getAttribute('data-colour') || 'teal' };
+}
+function itemsPost(m) { const f = document.querySelector('#itemsOv iframe'); if (f && f.contentWindow) try { f.contentWindow.postMessage(Object.assign({ ims: 'host' }, m), location.origin); } catch (e) {} }
+function itemsOpen() {
+  if (!itemsAllowed()) return;
+  let o = document.getElementById('itemsOv');
+  const th = itemsTheme();
+  if (!o) {
+    o = document.createElement('div'); o.id = 'itemsOv'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Item Master');
+    o.innerHTML = '<iframe title="Item Master" src="' + ITEMS_URL + '?embed=1&theme=' + th.theme + '&colour=' + th.colour + '"></iframe>';
+    o.addEventListener('click', e => { if (e.target === o) itemsClose(); });
+    document.body.appendChild(o);
+  } else { itemsPost({ type: 'theme', theme: th.theme, colour: th.colour }); itemsPost({ type: 'shown' }); }
+  o.hidden = false;
+  setTimeout(() => { try { o.querySelector('iframe').focus(); } catch (e) {} }, 60);
+}
+function itemsClose() {
+  const o = document.getElementById('itemsOv'); if (!o || o.hidden) return;
+  o.hidden = true;
+  if (IM.changed) { IM.changed = false; ITEMS_REFRESH(); }   // names / levels changed: read the sheet again
+}
+const itemsOpenNow = () => { const o = document.getElementById('itemsOv'); return !!(o && !o.hidden); };
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin || !e.data || e.data.ims !== 'items') return;
+  if (e.data.type === 'close') itemsClose();
+  if (e.data.type === 'changed') IM.changed = true;
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'F4' || e.altKey) return;
+  e.preventDefault(); itemsOpenNow() ? itemsClose() : itemsOpen();
+}, true);
+document.addEventListener('click', e => { const b = e.target.closest('#toItems, #apItems'); if (!b) return; e.preventDefault(); if (b.id === 'apItems' && typeof apToggle === 'function') apToggle(false); itemsOpen(); });
+
 const apEsc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 function apSyncHTML() {
   const raw = SH.raw || {}, row = (k, v) => '<div class="ap-row"><span class="muted">' + k + '</span><b>' + v + '</b></div>';
@@ -947,6 +991,7 @@ function apRender() {
   const p = document.getElementById('apPanel'); if (!p || p.hidden) return;
   p.innerHTML = '<div class="ap-h">Sync</div>' + apSyncHTML() +
     '<div class="ap-acts"><button class="b" id="apRefresh" type="button">Refresh now</button><button class="b" id="apFull" type="button">Read the whole sheet again</button>' + (typeof apExtraActs === 'function' ? apExtraActs() : '') +
+    (SH.token && SH.role !== 'user' ? '<button class="b" id="apItems" type="button" title="Every product, levels, rename (F4)">Item Master</button>' : '') +
     '<button class="b" id="apHelp" type="button" title="Help for every page (F1)">? Help</button></div>' +
     '<div class="ap-h" style="margin-top:14px">Install as an app</div>' + apInstallHTML();
 }

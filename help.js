@@ -8,9 +8,9 @@
 (function () {
   'use strict';
   if (window.IMSHelp) return;
-  const HELP_VERSION = '1.0.1';
+  const HELP_VERSION = '1.1.2';
 
-  const APPS = { all: 'Start here', entry: 'Entry tool', dash: 'Dashboard', check: 'Sheet Check' };
+  const APPS = { all: 'Start here', items: 'Item Master', entry: 'Entry tool', dash: 'Dashboard', check: 'Sheet Check' };
   const k = s => '<kbd>' + s + '</kbd>';
   const go = (id, t) => '<a href="#" data-help="' + id + '">' + t + '</a>';
   const steps = a => '<ol class="hs">' + a.map(x => '<li>' + x + '</li>').join('') + '</ol>';
@@ -21,13 +21,27 @@
   // ───────────────────────── topics ─────────────────────────
   // { id, app, title, short (one line, shown in the list and on top), body (HTML) }
   const T = [
+  /* ===== ITEM MASTER ===== */
+  { id: 'i-master', app: 'items', title: 'Item Master', short: 'Every product in one list: category, levels, wire, weight, other names — and rename / merge.', body:
+    '<p>Open it with ' + k('F4') + ': in the dashboard also from the sync window (<b>Item Master</b>, before ? Help), in the entry tool also from the side menu. It opens over the page; ' + k('Esc') + ', ' + k('F4') + ' or ✕ Close takes you back where you were. ↗ opens it in its own window.</p>' +
+    '<p>It shows the tabs as they are in one row per product: HELPER SHEET (name, category), Restock Order (levels, wire used, average weight, lead time, purchaser), Varient and item finder (other names) and CURRENT STOCK (stock). The tabs themselves are not changed in shape.</p>' +
+    '<h4>Who can do what</h4>' + list(['<b>Management admin</b>: category, red / green level, rename and merge.', '<b>Staff admin</b>: all of that, plus wire used, average weight, lead time, purchaser, other names, a new category and a new product.', 'A plain <b>User</b> login does not see it.']) +
+    '<h4>Finding items</h4>' + list(['Search by name, other name or category; pick a category.', '<b>With levels / No levels</b>: items that have (or not) a red or green level. <b>Below red</b>: total stock under the red level (shown in red).']) +
+    '<h4>A blank red or green level</h4><p>Type the number straight in the dashed box and press ' + k('Enter') + ' (or click somewhere else): it is saved and locked. To change it later, press <b>Edit</b> on the row.</p>' +
+    '<h4>Edit</h4><p><b>Edit</b> opens the row: name, category, red / green level (staff: also wire, weight, lead time, purchaser, other names). <b>Save</b> writes the changes. Green can not be below red.</p>' +
+    '<h4>Rename and merge</h4>' + steps(['Change the <b>Item name</b> and press Save.', 'The tool shows every place the old name is (STOCK IN / OUT rows, HELPER SHEET, Restock Order, item finder, aliases, wire split, stock counts) and how many cells.', '<b>Rename everywhere</b> changes all of them at once. Formula cells are never touched (they are counted). CURRENT STOCK is not written: it is all formulas and picks up the new name from the HELPER SHEET by itself.', 'If the new name already exists, it is a <b>merge</b>: the old item\'s entries move to the existing one and the old item\'s own rows are cleared. Press twice to merge — a merge can not be undone here.']) +
+    '<p>Names that differ only in capitals ("Wc 17x17…" and "WC 17x17…") can be fixed the same way: type the right spelling. The old name stays as an "other name", so loading lists that use it still match. Saves still waiting on a device with the old name are put on the new name.</p>' +
+    '<h4>For the original sheet</h4><p>The tools never write in the original IMS sheet. Every change made here is listed under <b>For the original sheet</b>: make the same change there by hand (for a rename: Find and replace with "Match entire cell contents"), then tick <b>✓ Done in original</b>. Sheet Check shows "Name differs" until it is done.</p>' +
+    '<h4>New product</h4><p>Staff: <b>+ New product</b> adds it to the HELPER SHEET with its category (the same as + New product in the entry tool).</p>' },
+
   /* ===== START HERE (all apps) ===== */
   { id: 'start', app: 'all', title: 'The IMS tools: what each one is for', short: 'Three tools, two sheets, one stock.', body:
     '<p>Stock for <b>Jain Angamaly</b> is kept in three godowns: <b>WH</b> (warehouse), <b>BB2</b> and <b>BB1</b>. Every movement is one row in <b>STOCK IN</b> or <b>STOCK OUT</b>; stock = everything in − everything out, per godown.</p>' +
     '<h4>The tools</h4>' + list([
       '<b>IMS Stock Entry</b> (entry tool): where entries are made — production, loading lists, quick entries, godown transfers, stock counts. Staff admins only.',
       '<b>IMS Stock Dashboard</b>: current stock, item cards and reports (top movers, restock, negative stock, production, wire…). Everyone with a login; a plain <i>User</i> login sees current stock only.',
-      '<b>Sheet Check</b>: compares the original IMS sheet with the tool\'s sheet, to be sure both say the same.']) +
+      '<b>Sheet Check</b>: compares the original IMS sheet with the tool\'s sheet, to be sure both say the same.',
+      '<b>Item Master</b> (' + k('F4') + '): every product in one list — category, levels, wire, weight, other names — with rename and merge. ' + go('i-master', 'Help') + '.']) +
     '<h4>The two sheets</h4>' + list([
       '<b>Original IMS sheet</b> (MIS): the company\'s own register. The tools never write into it.',
       '<b>Tool sheet</b> ("IMS Stock Entry – Stock Register", also called the <i>Entry copy</i>): the entry tool writes here, the dashboard reads from here. Rows saved in the tool are then copied into the original with ' + go('e-copy', 'Copy to original sheet') + '.']) +
@@ -213,9 +227,9 @@
       'Then copy the corrections with ' + go('e-copy', 'Copy to original sheet') + '.']) },
 
   { id: 'e-copy', app: 'entry', title: 'Copy to original sheet', short: 'Today\'s new rows, ready to paste into the original IMS sheet.', body:
-    steps(['Open the page: it lists everything written today in the tool sheet — by the tool or typed in the sheet itself — per tab (STOCK IN, STOCK OUT, HELPER SHEET).',
+    steps(['Open the page: it lists everything written today in the tool sheet — by the tool or typed in the sheet itself — per tab, in the order to paste them: HELPER SHEET first (new products), then STOCK IN, then STOCK OUT.',
       'Press <b>Copy</b> on a tab.', 'Open the same tab in the original IMS sheet, click column A of the first empty row and press ' + k('Ctrl+V') + '.',
-      'Copied rows turn faded so you know they are done (they can be copied again).']) +
+      'Copied rows turn faded so you know they are done (they can be copied again).', '<b>Open tool sheet</b> (next to Open original sheet) opens the tool\'s own sheet, to compare a row.']) +
     list(['<b>Changed today in rows that were already there</b>: do not paste these at the end — find the same row in the original and change it by hand.',
       'Rows from the last 7 days that were never copied on this device are shown too, so nothing is missed.']) },
 
@@ -292,7 +306,7 @@
       'Switch between Original and Entry copy with the two buttons.']) }
   ];
   const BY = new Map(T.map(t => [t.id, t]));
-  const ORDER = { entry: ['entry', 'all', 'dash', 'check'], dash: ['dash', 'all', 'entry', 'check'], check: ['check', 'all', 'entry', 'dash'] };
+  const ORDER = { entry: ['entry', 'all', 'items', 'dash', 'check'], dash: ['dash', 'all', 'items', 'entry', 'check'], check: ['check', 'all', 'items', 'entry', 'dash'], items: ['items', 'all', 'entry', 'dash', 'check'] };
 
   // ───────────────────────── pane ─────────────────────────
   const CSS = `
