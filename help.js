@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   if (window.IMSHelp) return;
-  const HELP_VERSION = '1.1.3';
+  const HELP_VERSION = '1.1.4';
 
   const APPS = { all: 'Start here', items: 'Item Master', entry: 'Entry tool', dash: 'Dashboard', check: 'Sheet Check' };
   const k = s => '<kbd>' + s + '</kbd>';
@@ -300,10 +300,18 @@
     list(['<b>Summary</b>: match or not, the last entry date of each sheet, and a numbered <b>What to do</b> list. <b>Copy report</b> gives it as text.',
       '<b>Differences by date</b>: click a date to see its rows.',
       '<b>Stock In / Stock Out</b>: each row is one entry that is not the same in both sheets. <b>O</b> = Original, <b>C</b> = Entry copy; the row number is the sheet row, so you can find it.',
-      'Kinds: Missing in Entry copy · Missing in Original · Name differs · Spelling differs · Qty differs · Godown differs · Type differs · Date differs · Not in copy / Original yet (entered after the other sheet\'s last date — expected until it is brought up to date).',
       '<b>Paste-ready rows</b>: entries only in one sheet, in the other sheet\'s column order (date DD-MM-YYYY). Check them, then paste.',
       '<b>Current Stock</b>: stock per godown, Original − Entry copy, and which entry differences explain it.',
-      '<b>Helper Sheet</b>: products only in one sheet, or with a different category.']) },
+      '<b>Helper Sheet</b>: products only in one sheet, or with a different category.']) +
+    '<h4>The kinds of difference, and what to do</h4><p>"Copy" / "Entry copy" / "tool sheet" all mean the sheet the entry tool writes to. The <b>last entry date</b> of each sheet decides between "missing" and "not … yet".</p>' +
+    '<dl class="hd">' +
+    '<dt>Missing in copy</dt><dd>In the original, not in the tool sheet, dated on or before the tool sheet\'s last entry — so it should be there. Usually typed straight into the original. Add it to the tool sheet (Copy rows for tool sheet), or remove it from the original if it was a mistake.</dd>' +
+    '<dt>Missing in Original</dt><dd>In the tool sheet, not in the original, dated on or before the original\'s last entry — the original is filled up to that day, so it was skipped while copying (or entered by mistake in the tool). <b>Check these first</b>, then add to the original or remove from the tool sheet.</dd>' +
+    '<dt>Not in copy yet</dt><dd>In the original only, dated after the tool sheet\'s last entry: newer than anything in the tool sheet. Normal if the original was filled first; add them to the tool sheet.</dd>' +
+    '<dt>Not in Original yet</dt><dd>In the tool sheet only, dated after the original\'s last entry: just not pasted yet. Normal — paste them from <b>Copy to original sheet</b> in the entry tool and they go away.</dd>' +
+    '<dt>Name differs / Spelling differs</dt><dd>Same date, qty, godown and type, but another product name (or only capitals / spaces differ). Decide which name is right and fix the other sheet.</dd>' +
+    '<dt>Qty / Godown / Type / Date differs</dt><dd>The same entry with one thing different (a date up to 7 days apart, or day and month swapped). Check the paper / message and correct the wrong sheet.</dd></dl>' +
+    tip('<b>Copy rows for Original</b> copies both "Missing in Original" and "Not in Original yet" together. To check the real misses first, click the <b>Missing in Original</b> button to see only those.') },
   { id: 'c-health', app: 'check', title: 'Sheet health', short: 'Problems inside one sheet that make Current Stock wrong.', body:
     list(['<b>Not counted</b> (red): rows Current Stock leaves out — e.g. a product name not in the HELPER SHEET, a godown that is not WH / BB2 / BB1, a quantity typed as text, or decimals hidden by a "0" cell format.',
       '<b>Check</b> (amber): counted, but they look wrong (negative or odd quantities, transfers without a godown…).',

@@ -277,7 +277,7 @@ a.hlink::before{content:"?";display:inline-grid;place-items:center;width:15px;he
 <script src="../help.js" defer></script>
 <script>
 "use strict";
-const VERSION = "2.7.0";
+const VERSION = "2.7.1";
 // Help (help.js, F1): the topic of the page on screen
 window.IMS_HELP_APP = "check";
 try { document.getElementById("scVer").textContent = "v" + VERSION + " · WH · BB2 · BB1"; } catch (e) {}
@@ -508,16 +508,16 @@ function lastDate(rows){
    4. COMPARE
    ===================================================================== */
 const KIND = {
-  onlyO: {label:"Missing in Entry copy", short:"Missing in copy", cls:"p-red", bar:"o", help:"This entry is in the Original but not in the Entry copy."},
-  onlyC: {label:"Missing in Original", short:"Missing in Original", cls:"p-blue", bar:"c", help:"This entry is in the Entry copy but not in the Original."},
+  onlyO: {label:"Missing in Entry copy", short:"Missing in copy", cls:"p-red", bar:"o", help:"In the Original but not in the Entry copy, dated on or before the copy's last entry, so it should be there. Add it to the copy, or remove it from the Original if it was a mistake."},
+  onlyC: {label:"Missing in Original", short:"Missing in Original", cls:"p-blue", bar:"c", help:"In the Entry copy but not in the Original, dated on or before the Original's last entry, so it was skipped while copying (or entered by mistake). Check these first."},
   name:  {label:"Product name differs", short:"Name differs", cls:"p-amber", bar:"x", help:"Same date, qty, godown and type, but a different product name. Check which name is right."},
   "case":{label:"Name spelling differs", short:"Spelling differs", cls:"p-amber", bar:"x", help:"Same entry; the name differs only in capital letters or spaces."},
   qty:   {label:"Quantity differs", short:"Qty differs", cls:"p-amber", bar:"x", help:"Same date, product, godown and type, but a different quantity."},
   loc:   {label:"Godown differs", short:"Godown differs", cls:"p-amber", bar:"x", help:"Same entry, but entered at a different godown."},
   type:  {label:"Type differs", short:"Type differs", cls:"p-amber", bar:"x", help:"Same entry, but a different Type (for example Sales vs Usage)."},
   date:  {label:"Date differs", short:"Date differs", cls:"p-amber", bar:"x", help:"Same entry, but a different date (up to 7 days apart, or day and month swapped)."},
-  newerO:{label:"Not in copy yet", short:"Not in copy yet", cls:"p-slate", bar:"n", help:"Entered in the Original after the Entry copy's last entry date. Expected until the copy is brought up to date."},
-  newerC:{label:"Not in Original yet", short:"Not in Original yet", cls:"p-slate", bar:"n", help:"Entered in the Entry copy after the Original's last entry date."}
+  newerO:{label:"Not in copy yet", short:"Not in copy yet", cls:"p-slate", bar:"n", help:"In the Original only, dated after the Entry copy's last entry. Expected until the copy is brought up to date."},
+  newerC:{label:"Not in Original yet", short:"Not in Original yet", cls:"p-slate", bar:"n", help:"In the Entry copy only, dated after the Original's last entry: just not pasted yet. Paste them from Copy to original sheet in the entry tool."}
 };
 const qKey = r => r.qty != null ? String(Math.round(r.qty * 1000) / 1000) : "T:" + (r.qtyText || "");
 const dKey = r => r.ds != null ? String(r.ds) : "X:" + r.dateText;
@@ -1027,7 +1027,9 @@ function viewQuickLog(){
         <td>${cellPair(x, "l", e => e.loc)}</td><td>${cellPair(x, "t", e => e.type)}</td></tr>`).join("")}
       </tbody></table></div>${rows.length > LIMIT ? `<div class="more">Showing the first ${LIMIT} of ${rows.length}. Use the buttons or search to narrow down.</div>` : ""}`
     : `<p class="note" style="margin-top:8px">Nothing matches this filter.</p>`}
-    <p class="note" style="margin-top:8px"><b>O</b> = original, <b>C</b> = tool sheet; row = sheet row. A quantity the original shows rounded (e.g. 3324 for 3324.3) is compared as shown.</p>`;
+    <p class="note" style="margin-top:8px"><b>O</b> = original, <b>C</b> = tool sheet ("copy"); row = sheet row. A quantity the original shows rounded (e.g. 3324 for 3324.3) is compared as shown.</p>
+    <div style="display:grid;gap:6px;margin-top:10px">${order.map(k => `<div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="pill ${KIND[k].cls}">${KIND[k].short}</span><span class="note">${esc(KIND[k].help)}</span></div>`).join("")}
+      <span class="note"><a href="#" data-help="c-results" class="hlink">Help</a>: what each kind means and what to do.</span></div>`;
 }
 function viewQuick(){
   const r = QC.res, two = n => String(n).padStart(2, "0");
