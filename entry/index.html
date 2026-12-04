@@ -94,6 +94,19 @@ body.collapsed .side-foot{text-align:center;padding:12px 4px}
 .iconbtn:hover{border-color:var(--brand)}
 #subnav{display:none;gap:6px;overflow-x:auto;padding:0 28px 6px}
 body.collapsed.ingroup #subnav{display:flex}
+@media (max-width:820px){ body.ingroup #subnav{display:flex} }
+.snav a.back{margin-bottom:8px;border-bottom:1px solid rgba(255,255,255,.14);border-radius:10px 10px 0 0;padding-bottom:11px}
+#loadQueue{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#loadQueue .lq{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:3px 4px 3px 11px;font-size:12.5px;background:var(--card)}
+#loadQueue .lq.cur{border-color:var(--brand);background:var(--soft);font-weight:600}
+#loadQueue .lq .n{color:var(--muted);font-weight:400}
+#loadQueue .lq button{border:0;background:none;color:var(--muted);cursor:pointer;font:inherit;padding:2px 6px;border-radius:99px}
+#loadQueue .lq button:hover{background:var(--line2);color:var(--ink)}
+tr.bdet>td{background:var(--soft);padding:8px 10px!important}
+.bdet table{font-size:12.5px;width:100%}
+.bdet td,.bdet th{white-space:nowrap}
+.bdet .sum{margin:2px 0 8px;font-size:12.5px}
+.bdet tr.iss td{background:var(--warn-bg)}
 #subnav button{border:1px solid var(--line);background:var(--card);padding:5px 13px;border-radius:99px;color:var(--ink);font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
 #subnav button.on{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);font-weight:600}
 main{width:100%;max-width:none;padding:6px 28px 40px}
@@ -484,6 +497,8 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
   <symbol id="i-auto" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></g></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></g></symbol>
   <symbol id="i-count" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5V3.5h6v1"/><path d="M8.5 11l2 2 4-4"/><path d="M8.5 16.5h7"/></g></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="7" height="15" rx="1.5"/><rect x="13.5" y="4.5" width="7" height="15" rx="1.5"/><path d="M5.5 9h3M5.5 12.5h3M15.5 9h3M15.5 12.5h3"/></g></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6l-6 6 6 6"/><path d="M4 12h16"/></g></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4.4L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.6 4.4L20 16"/><path d="M20 20.5V16h-4.5"/></g></symbol>
 </svg>
 <div id="gate" hidden>
@@ -511,6 +526,7 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
     </div>
   </div>
   <nav class="snav" id="nav">
+    <a id="toDash" class="back" href="../" data-ext="1" title="Open the IMS Stock Dashboard"><svg width="20" height="20"><use href="#i-back"/></svg><span class="lbl">Back to IMS Dashboard</span></a>
     <a data-t="home" class="on"><svg width="20" height="20"><use href="#i-dash"/></svg><span class="lbl">Saves &amp; undo</span></a>
     <a data-t="entries" class="grp" data-grp="entries"><svg width="20" height="20"><use href="#i-entry"/></svg><span class="lbl">IMS entries</span><svg class="chev" width="16" height="16"><use href="#i-chev"/></svg></a>
     <div class="sub" id="subside">
@@ -518,12 +534,11 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
       <a data-t="load">Loading list</a>
       <a data-t="quick">Quick entry</a>
       <a data-t="xfer">Godown transfer</a>
-      <a id="toCheck" href="sheet-check.html" target="_blank" title="Compare the Original IMS sheet with the Entry copy (opens in a new tab)">Sheet check ↗</a>
     </div>
+    <a id="toCheck" href="sheet-check.html" target="_blank" title="Compare the Original IMS sheet with the Entry copy (opens in a new tab)"><svg width="20" height="20"><use href="#i-check"/></svg><span class="lbl">Sheet check ↗</span></a>
     <a data-t="count"><svg width="20" height="20"><use href="#i-count"/></svg><span class="lbl">Stock count</span></a>
     <a data-t="copy"><svg width="20" height="20"><use href="#i-copy"/></svg><span class="lbl">Copy to original sheet</span></a>
     <a data-t="set"><svg width="20" height="20"><use href="#i-set"/></svg><span class="lbl">Settings</span></a>
-    <a id="toDash" href="../" data-ext="1"><svg width="20" height="20"><use href="#i-chart"/></svg><span class="lbl">IMS Stock Dashboard</span></a>
   </nav>
   <div class="side-foot"><span class="lbl">Signed in as <b id="whoName"></b><br><a id="logout" style="color:var(--side-ink);cursor:pointer;text-decoration:underline">Log out</a> · </span><b id="ver"></b></div>
 </aside>
@@ -582,8 +597,9 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
 <section class="tab" id="t-load">
   <div class="card">
     <h2>Upload a loading list</h2>
-    <p class="muted small">Every item is added to STOCK OUT as type Sales. You only confirm the godown it left from.</p>
-    <div class="drop" id="loadDrop"><b>Drop the loading list .xlsx here</b>or click to choose a file<input type="file" id="loadFile" accept=".xlsx,.xls" hidden></div>
+    <p class="muted small">Every item is added to STOCK OUT as type Sales. You only confirm the godown it left from. Several lists can wait here: the first one shows below, and after Save (or Clear) the next one opens. They stay here until you save or clear them, even after closing the tool.</p>
+    <div class="drop" id="loadDrop"><b>Drop the loading list .xlsx files here</b>or click to choose (one or more files)<input type="file" id="loadFile" accept=".xlsx,.xls" multiple hidden></div>
+    <div id="loadQueue"></div>
     <div id="loadMsg"></div>
   </div>
   <div class="card" id="loadCard" hidden>
@@ -770,8 +786,8 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
 
 <script>
 'use strict';
-const VERSION = 'v2.8.2';
-const SHEET_SCRIPT = 'v2.5.2';
+const VERSION = 'v2.9.0';
+const SHEET_SCRIPT = 'v2.5.3';
 const ORIG_URL = 'https://docs.google.com/spreadsheets/d/1chKSz8QzTCTq6rfvbCcpJd0CsdkzyLIh2w09PBX3nS4/edit';   // the original IMS sheet (MIS)
 const DASH_URL = '../';   // the IMS Stock Dashboard (same site, one folder up)
 const LOCS = ['WH', 'BB2', 'BB1'];
@@ -1887,13 +1903,14 @@ function downloadXlsx(model, date) {
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 
-function setupDrop(dropId, fileId, handler) {
+function setupDrop(dropId, fileId, handler) {   // every file dropped / chosen, one after the other
   const d = $(dropId), f = $(fileId);
+  const run = async list => { const fs = Array.from(list || []); for (const x of fs) await handler(x, fs.length); };
   d.addEventListener('click', () => f.click());
-  f.addEventListener('change', () => { if (f.files[0]) handler(f.files[0]); f.value = ''; });
+  f.addEventListener('change', () => { const l = Array.from(f.files); f.value = ''; run(l); });
   d.addEventListener('dragover', e => { e.preventDefault(); d.classList.add('hover'); });
   d.addEventListener('dragleave', () => d.classList.remove('hover'));
-  d.addEventListener('drop', e => { e.preventDefault(); d.classList.remove('hover'); if (e.dataTransfer.files[0]) handler(e.dataTransfer.files[0]); });
+  d.addEventListener('drop', e => { e.preventDefault(); d.classList.remove('hover'); run(e.dataTransfer.files); });
 }
 
 function isKgProduct(prod) { const p = prodObj(prod); return p ? KG_CATS.includes(norm(p.c)) : false; }
@@ -1920,18 +1937,56 @@ function splitLoadRow(rows, i) {
 }
 function applyLoadDefaults(r) { r.basis = defaultBasis(r); r.qty = qtyFor(r); r.loc = r.locHint || defaultGodown(r); }
 
-async function onLoadFile(file) {
-  $('loadMsg').innerHTML = ''; $('loadSaveMsg').innerHTML = '';
+/* Loading lists waiting: G.load = the one on view, G.loadQ = the ones after it (first in, first shown).
+   Kept on this device until saved or cleared, so another tab, a reload or closing the tool does not lose them. */
+G.loadQ = G.loadQ || [];
+const LQ_KEY = 'imsEntry.loadQueue';
+function loadPersist() { try { if (G.load || G.loadQ.length) localStorage.setItem(LQ_KEY, JSON.stringify({ cur: G.load, q: G.loadQ })); else localStorage.removeItem(LQ_KEY); } catch (e) {} }
+function loadRestore() { try { const d = JSON.parse(localStorage.getItem(LQ_KEY) || 'null'); if (d) { G.load = d.cur || null; G.loadQ = d.q || []; if (!G.load && G.loadQ.length) G.load = G.loadQ.shift(); } } catch (e) {} loadShowCur(); }
+function loadTitleOf(g) { return (g.title || g.fileName) + ' · ' + g.rows.length + ' items'; }
+function loadShowCur() {
+  if (!G.load) { $('loadCard').hidden = true; loadQRender(); return; }
+  $('loadDate').value = G.load.date || todayStr();
+  $('loadTitle').textContent = loadTitleOf(G.load);
+  $('loadCard').hidden = false; $('loadSaveMsg').innerHTML = '';
+  loadQRender();
+  if (S.ready) renderLoad();
+}
+function loadQRender() {
+  const all = (G.load ? [G.load] : []).concat(G.loadQ), el = $('loadQueue');
+  if (!all.length || (all.length === 1 && !G.loadQ.length)) { el.innerHTML = ''; return; }
+  el.innerHTML = '<span class="small muted" style="align-self:center">' + all.length + ' lists:</span>' + all.map((g, i) =>
+    '<span class="lq' + (i === 0 && G.load ? ' cur' : '') + '" title="' + esc(g.fileName) + '">' + (i + 1) + '. ' + esc(g.title || g.fileName) + ' <span class="n">' + g.rows.length + ' items' + (i === 0 && G.load ? ' · on view' : '') + '</span>' +
+    (i ? '<button data-lq="show" data-i="' + (i - 1) + '" title="Show this list now (the one on view waits)">Show</button><button data-lq="del" data-i="' + (i - 1) + '" title="Remove this list">✕</button>' : '') + '</span>').join('');
+}
+$('loadQueue').addEventListener('click', e => {
+  const b = e.target.closest('[data-lq]'); if (!b) return;
+  const i = +b.dataset.i, g = G.loadQ[i]; if (!g) return;
+  if (b.dataset.lq === 'del') {
+    if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Remove?'; return; }
+    G.loadQ.splice(i, 1); $('loadMsg').innerHTML = '<div class="msg">' + esc(g.title || g.fileName) + ' removed.</div>';
+  } else { G.loadQ.splice(i, 1); if (G.load) G.loadQ.unshift(G.load); G.load = g; loadShowCur(); }
+  loadPersist(); loadQRender();
+});
+// after Save or Clear: the next list comes on view
+function loadNext(how) {
+  const done = G.load; G.load = G.loadQ.shift() || null;
+  loadShowCur(); loadPersist();
+  if (G.load) $('loadMsg').insertAdjacentHTML('beforeend', '<div class="msg">' + (how === 'clear' ? esc(done ? done.title || done.fileName : 'List') + ' cleared. ' : '') + 'Next list on view: <b>' + esc(G.load.title || G.load.fileName) + '</b>' + (G.loadQ.length ? ' (' + G.loadQ.length + ' more waiting)' : '') + '.</div>');
+}
+async function onLoadFile(file, many) {
+  if (!many || many < 2) $('loadMsg').innerHTML = '';
   if (!S.ready) { $('loadMsg').innerHTML = '<div class="msg bad">Connect the tool in Settings first (product list is needed).</div>'; return; }
   try {
+    if ((G.load ? [G.load] : []).concat(G.loadQ).some(g => g.fileName === file.name)) throw new Error(file.name + ' is already in the list.');
     const aoa = await readXlsx(file);
     const p = parseLoading(aoa, file.name);
-    if (!p.rows.length) throw new Error('No item rows found in this loading list.');
-    G.load = { fileName: file.name, title: p.title, rows: p.rows.map(r => { Object.assign(r, resolveName(r.src)); applyLoadDefaults(r); return r; }) };
-    $('loadDate').value = p.date || todayStr();
-    $('loadTitle').textContent = (p.title || file.name) + ' · ' + p.rows.length + ' items';
-    $('loadCard').hidden = false; renderLoad();
-  } catch (e) { $('loadMsg').innerHTML = '<div class="msg bad">' + esc(e.message) + '</div>'; }
+    if (!p.rows.length) throw new Error(file.name + ': no item rows found in this loading list.');
+    const g = { fileName: file.name, title: p.title, date: p.date || todayStr(), rows: p.rows.map(r => { Object.assign(r, resolveName(r.src)); applyLoadDefaults(r); return r; }) };
+    if (!G.load) { G.load = g; loadShowCur(); }
+    else { G.loadQ.push(g); loadQRender(); $('loadMsg').insertAdjacentHTML('beforeend', '<div class="msg">' + esc(g.title || g.fileName) + ' added. It opens after the list on view is saved or cleared.</div>'); }
+    loadPersist();
+  } catch (e) { $('loadMsg').insertAdjacentHTML('beforeend', '<div class="msg bad">' + esc(e.message) + '</div>'); }
 }
 
 function remainingFor(rows, upto) {
@@ -1943,7 +1998,9 @@ function remainingFor(rows, upto) {
 
 function renderLoad() {
   const g = G.load; if (!g) return;
-  const date = $('loadDate').value;
+  const date = $('loadDate').value; g.date = date;
+  $('loadTitle').textContent = loadTitleOf(g);
+  clearTimeout(G.lqT); G.lqT = setTimeout(loadPersist, 400);
   const ck = [];
   const prev = S.batches.find(b => b.kind === 'loading' && b.fileDate === date && b.fileName === g.fileName && b.status === 'SAVED');
   if (prev) ck.push('<div><span class="tag t-warn">!</span> This loading list was already saved on ' + esc(prev.at) + '.</div>');
@@ -2297,7 +2354,7 @@ async function obSync() {
     if (!j.results) throw new Error('Update Code.gs to v1.3.0 or later for background saving');
     for (const r of j.results) {
       const it = OB.items.find(i => i.cid === r.cid); if (!it) continue;
-      if (r.ok) { it.state = 'done'; setRowNumbers(it, r.where || {}); S.batches.unshift({ id: r.batch, at: it.created, kind: it.kind, fileDate: (it.payload.imp || {}).fileDate || '', fileName: (it.payload.imp || {}).fileName || '', rows: it.rowsN, status: 'SAVED' }); }
+      if (r.ok) { it.state = 'done'; setRowNumbers(it, r.where || {}); S.batches.unshift({ id: r.batch, at: it.created, kind: it.kind, fileDate: (it.payload.imp || {}).fileDate || '', fileName: (it.payload.imp || {}).fileName || '', rows: it.rowsN, status: 'SAVED', where: r.where || {} }); }
       else if (r.dup) { it.state = 'dup'; it.error = r.error; }
       else { it.state = 'error'; it.error = r.error; }
     }
@@ -2453,7 +2510,7 @@ $('loadSave').onclick = () => {
     rows: live.map(r => { const br = branchOf(r.cust); return br ? { dir: 'OUT', date, prod: r.prod, qty: r.qty, loc: r.loc, type: 'Transfer Out', gd: br } : { dir: 'OUT', date, prod: r.prod, qty: r.qty, loc: r.loc, type: 'Sales' }; }),
     aliases: live.filter(r => r.prod && r.src && !r.part && !r.manual).map(r => ({ src: r.src, prod: r.prod, basis: r.basis, godown: r.loc })),
     imp: { kind: 'loading', fileDate: date, fileName: g.fileName }
-  }, $('loadSaveMsg'), $('loadSave'), () => { G.load = null; $('loadCard').hidden = true; }, $('loadMsg'));
+  }, $('loadSaveMsg'), $('loadSave'), () => { $('loadMsg').innerHTML = ''; loadNext('save'); }, $('loadMsg'));
 };
 $('qSave').onclick = () => {
   const date = $('qDate').value;
@@ -2524,6 +2581,42 @@ async function saveCatOrder(order) {
 /* ───────── HOME: saves & undo ───────── */
 let curTab = 'home';
 function renderViews() { if (curTab === 'home') renderHome(); if (curTab === 'count') { scInit(); if (SC.view === 'enter') scRenderRows(); else scRenderList(); } }
+/* Saves & undo → Details: the rows of one save, as they are in this tool's copy of the sheet now */
+const HOME_OPEN = new Set();
+function batchRowsOf(b) {
+  if (!S.log) return null;
+  if (b.local) return ['IN', 'OUT'].flatMap(dir => S.log[dir].filter(r => r[8] === b.cid).map(r => ({ dir, r })));
+  const w = b.where || {}; if (!w.IN && !w.OUT) return null;
+  return ['IN', 'OUT'].flatMap(dir => { const x = w[dir]; if (!x) return []; const lo = +x[0], hi = lo + (+x[1]);
+    return S.log[dir].filter(r => r[0] >= lo && r[0] < hi).map(r => ({ dir, r })); });
+}
+function batchDetail(b) {
+  if (b.status === 'UNDONE') return '<div class="small muted">This save was undone: its rows were removed from the sheet.</div>';
+  const rows = batchRowsOf(b);
+  if (!rows) return '<div class="small"><span class="tag t-warn">!</span> ' + (S.log ? 'The sheet script does not send where these rows are yet. Deploy Sheet Script ' + SHEET_SCRIPT + ' (New version), then press ⟳.' : 'Loading the sheet…') + '</div>';
+  let iss = 0; const tot = { IN: 0, OUT: 0 }, after = {};
+  const body = rows.map(({ dir, r }) => {
+    const why = [], q = r[3], p = prodObj(r[2]);
+    if (!p) why.push('not in the product list');
+    if (typeof q !== 'number' || r[6]) why.push(r[6] === 2 ? 'qty typed with text' : r[6] === 1 ? 'qty shown as a date' : 'no qty');
+    else if (q <= 0) why.push('qty ' + fmtN(q));
+    else tot[dir] += q;
+    if (b.fileDate && r[1] !== b.fileDate) why.push('date is not ' + b.fileDate);
+    if (!LOCS.includes(r[4])) why.push('godown "' + r[4] + '"');
+    if (p && LOCS.includes(r[4])) { const k = r[2] + '|' + r[4]; if (!(k in after)) { after[k] = stockAt(r[2], r[4]); if (after[k] < 0) why.push('stock now ' + fmtN(after[k]) + ' in ' + r[4]); } }
+    if (why.length) iss++;
+    return '<tr' + (why.length ? ' class="iss"' : '') + '><td class="n">' + (r[0] == null ? '<span class="muted">—</span>' : r[0]) + '</td><td>' + (dir === 'IN' ? 'STOCK IN' : 'STOCK OUT') + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td><td class="n">' + (typeof q === 'number' ? fmtN(q) : esc(r[8] || '')) + '</td><td>' + esc(r[4]) + '</td><td>' + esc(r[5]) + '</td><td>' + esc(r[7] || '') + '</td><td class="small">' + (why.length ? '<span class="tag t-warn">!</span> ' + esc(why.join(' · ')) : '<span class="tag t-ok">✓</span>') + '</td></tr>';
+  }).join('');
+  const want = +b.rows || 0;
+  let sum = rows.length + ' row' + (rows.length === 1 ? '' : 's') + (tot.IN ? ' · in ' + fmtN(r3(tot.IN)) : '') + (tot.OUT ? ' · out ' + fmtN(r3(tot.OUT)) : '') + ' · ' + (iss ? '<b>' + iss + ' to check</b>' : 'nothing odd found');
+  if (want && rows.length !== want) sum += ' · <span class="tag t-warn">!</span> the save had ' + want + ' rows: rows may have been moved or deleted in the sheet';
+  if (!b.local && rows.some(x => x.r[0] == null)) sum += ' · rows without a number are not on the sheet yet';
+  return '<div class="sum">' + sum + '</div><div class="tw"><table><thead><tr><th class="n">Row</th><th>Tab</th><th>Date</th><th>Product</th><th class="n">Qty</th><th>Godown</th><th>Type</th><th>To / from</th><th>Check</th></tr></thead><tbody>' + body + '</tbody></table></div>';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-bdet]'); if (!b) return;
+  const id = b.dataset.bdet; HOME_OPEN.has(id) ? HOME_OPEN.delete(id) : HOME_OPEN.add(id); renderHome();
+});
 function renderHome() {
   if (!S.ready) return;
   const latest = S.batches.find(b => b.status === 'SAVED');
@@ -2534,10 +2627,16 @@ function renderHome() {
     '<div class="stat ' + (prodToday ? 'ok' : 'warn') + '"><div class="v">' + (prodToday ? '✓' : '—') + '</div><div class="l">Production today</div><div class="s">' + tk + '</div></div>' +
     '<div class="stat ' + (salesToday ? 'ok' : 'warn') + '"><div class="v">' + (salesToday ? '✓' : '—') + '</div><div class="l">Sales today</div><div class="s">loading lists / quick entry</div></div>' +
     '<div class="stat"><div class="v">' + S.products.length + '</div><div class="l">Products</div><div class="s">reports are in the <a href="' + DASH_URL + '">IMS Stock Dashboard</a></div></div></div>';
-  h += '<div class="card"><h2>Recent saves from this tool</h2>' + (S.batches.length ? '<div class="tw"><table><thead><tr><th>Saved at</th><th>Kind</th><th>Date</th><th>Details</th><th class="n">Rows</th><th></th></tr></thead><tbody>' +
-    S.batches.slice(0, 15).map(b => '<tr><td>' + esc(b.at) + '</td><td>' + esc(b.kind) + '</td><td>' + esc(b.fileDate) + '</td><td class="small">' + esc(b.fileName) + '</td><td class="n">' + esc(b.rows) + '</td><td>' +
-      (b.status === 'UNDONE' ? '<span class="tag t-info">undone</span>' : (latest && b.id === latest.id && !OB.items.length ? '<button class="b" data-undo="' + esc(b.id) + '">Undo</button>' : '')) + '</td></tr>').join('') +
-    '</tbody></table></div><p class="muted small">Only the latest save can be undone, and only while its rows are still the last rows of the sheet.</p>' : '<p class="muted">Nothing saved yet.</p>') + '</div>';
+  const waitIt = OB.items.filter(i => i.kind !== 'newprod' && i.payload && i.payload.rows);
+  const listB = waitIt.map(i => ({ id: 'L-' + i.cid, at: i.created, kind: i.kind, fileDate: (i.payload.imp || {}).fileDate || '', fileName: (i.payload.imp || {}).fileName || '', rows: i.rowsN, status: i.state, cid: i.cid, local: true }))
+    .reverse().concat(S.batches.slice(0, 15));
+  h += '<div class="card"><h2>Recent saves from this tool</h2>' + (listB.length ? '<div class="tw"><table id="homeSaves"><thead><tr><th>Saved at</th><th>Kind</th><th>Date</th><th>Details</th><th class="n">Rows</th><th></th></tr></thead><tbody>' +
+    listB.map(b => '<tr><td>' + esc(b.at) + '</td><td>' + esc(b.kind) + '</td><td>' + esc(b.fileDate) + '</td><td class="small">' + esc(b.fileName) + '</td><td class="n">' + esc(b.rows) + '</td><td style="white-space:nowrap">' +
+      '<button class="b sm" data-bdet="' + esc(b.id) + '" aria-expanded="' + (HOME_OPEN.has(b.id) ? 'true' : 'false') + '">' + (HOME_OPEN.has(b.id) ? 'Hide' : 'Details') + '</button> ' +
+      (b.local ? '<span class="tag ' + (b.status === 'error' || b.status === 'dup' ? 't-bad">not saved' : 't-info">' + (b.status === 'sending' ? 'sending' : 'waiting')) + '</span>'
+        : b.status === 'UNDONE' ? '<span class="tag t-info">undone</span>' : (latest && b.id === latest.id && !OB.items.length ? '<button class="b" data-undo="' + esc(b.id) + '">Undo</button>' : '')) + '</td></tr>' +
+      (HOME_OPEN.has(b.id) ? '<tr class="bdet"><td colspan="6">' + batchDetail(b) + '</td></tr>' : '')).join('') +
+    '</tbody></table></div><p class="muted small">Details lists the rows of a save as they are in the sheet now, with possible mistakes marked. Only the latest save can be undone, and only while its rows are still the last rows of the sheet.</p>' : '<p class="muted">Nothing saved yet.</p>') + '</div>';
   $('homeBody').innerHTML = h;
 }
 
@@ -3284,7 +3383,12 @@ $('loadConfirmAll').onclick = () => { G.load.rows.forEach(r => { if (r.how === '
 $('loadAllLoc').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !G.load) return; G.load.rows.forEach(r => { if (!r.part) r.loc = b.dataset.l; }); renderLoad(); });
 // Sheet Check: staff-only page on the same site; it reads this tool's saved login (ims.session)
 $('toCheck').onclick = e => { e.preventDefault(); if (!S.token) { showGate('Log in to open Sheet check.'); return; } window.open('sheet-check.html', '_blank'); };
-$('loadClear').onclick = () => { G.load = null; $('loadCard').hidden = true; };
+$('loadClear').onclick = () => {
+  const b = $('loadClear');
+  if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Press again to clear this list'; b.classList.add('d'); setTimeout(() => { delete b.dataset.sure; b.textContent = 'Clear'; b.classList.remove('d'); }, 4000); return; }
+  delete b.dataset.sure; b.textContent = 'Clear'; b.classList.remove('d');
+  $('loadMsg').innerHTML = ''; loadNext('clear');
+};
 $('qClear').onclick = () => { G.quick = []; renderQuick(); };
 $('xClear').onclick = () => { G.xfer = []; renderXfer(); };
 
@@ -3401,6 +3505,7 @@ showTab('home');
   $('pmText').value = d.text || ''; if (d.date) $('prodDate').value = d.date;
   G.typed = (d.typed || []).map(t => Object.assign(newTyped(t.sec), t, { src: t.name }));
 })();
+loadRestore();   // loading lists still waiting from last time
 const sess = sessRead();
 if (sess && sess.role === 'staff') {
   S.token = sess.token; S.role = sess.role; S.user = sess.name; showWho();
