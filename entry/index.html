@@ -105,6 +105,11 @@ body.collapsed.ingroup #subnav{display:flex}
 tr.bdet>td{background:var(--soft);padding:8px 10px!important}
 .bdet table{font-size:12.5px;width:100%}
 .wsplit{color:var(--brand);font-weight:600;white-space:nowrap}
+tr.addl>td{padding:2px 8px 10px!important;border-bottom:1px solid var(--line)}
+tbody tr.addl:hover td{background:none}
+button.addl{font:inherit;font-size:12.5px;font-weight:600;min-height:30px;padding:4px 14px;border:1px dashed var(--line);border-radius:8px;background:transparent;color:var(--muted);cursor:pointer}
+button.addl:hover,button.addl:focus-visible{border-color:var(--brand);border-style:solid;color:var(--brand);background:var(--soft)}
+@container (max-width:1020px){ table.rt tr.addl{display:block;padding:0 0 8px} table.rt tr.addl td{display:block} table.rt tr.addl td::before{content:none!important;display:none!important} }
 a.hlink{font-weight:600;color:var(--brand);white-space:nowrap}
 a.hlink::before{content:"?";display:inline-grid;place-items:center;width:15px;height:15px;margin-right:3px;border-radius:50%;background:var(--brand);color:#fff;font-size:10.5px;font-weight:800;vertical-align:1px}
 .bdet td,.bdet th{white-space:nowrap}
@@ -804,7 +809,7 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
 <script src="../help.js" defer></script>
 <script>
 'use strict';
-const VERSION = 'v3.0.1';
+const VERSION = 'v3.0.2';
 const SHEET_SCRIPT = 'v2.6.0';
 const ORIG_URL = 'https://docs.google.com/spreadsheets/d/1chKSz8QzTCTq6rfvbCcpJd0CsdkzyLIh2w09PBX3nS4/edit';   // the original IMS sheet (MIS)
 const DASH_URL = '../';   // the IMS Stock Dashboard (same site, one folder up)
@@ -2108,7 +2113,10 @@ function renderLoad() {
     const empty = rs.some(x => !(x.qty > 0)), qs = rs.map(x => x.qty > 0 ? x.qty : 0), sum = r3(qs.reduce((p, c) => p + c, 0)), okSum = !empty && Math.abs(sum - want) < 0.0005;
     splitInfo[i] = '<span class="splitsum ' + (okSum ? 'ok' : 'no') + '">' + rs.map(x => x.qty > 0 ? fmtN(x.qty) : '?').join(' + ') + (empty ? '' : ' = ' + fmtN(sum)) + (okSum ? ' ✓' : ' (list: ' + fmtN(want) + ')') + '</span>';
     if (!okSum && !empty) ck.push('<div><span class="tag t-warn">!</span> The split lines for <b>' + esc(r.src) + '</b> add up to ' + fmtN(sum) + ' but the list says ' + fmtN(want) + '.</div>'); });
+  // "+ Add line" at the end of each party: a new line for that party goes in right there
+  const addLn = (cust, at) => '<tr class="addl"><td colspan="8"><button type="button" class="addl" data-addat="' + at + '" data-cust="' + esc(cust || '') + '" title="Add an item for ' + esc(cust || 'this party') + '">+ Add line</button></td></tr>';
   g.rows.forEach((r, i) => {
+    if (r.cust !== lastCust && i > 0) h += addLn(lastCust, i);
     if (r.cust !== lastCust) { const br = branchOf(r.cust); h += '<tr class="grp"><td colspan="8">' + esc(r.cust || '—') + (br ? ' <span class="tag t-br" title="One of our branches: saved as Transfer Out with Godown ' + esc(br) + ' (no Transfer in: the stock is at the branch)">Transfer to ' + esc(br) + '</span>' : '') + '</td></tr>'; lastCust = r.cust; }
     const rem = r.prod ? remainingFor(g.rows, i) : null;
     if (!r.skip && r.prod && rem && rem[r.loc] < r.qty) shortN++;
@@ -2128,6 +2136,7 @@ function renderLoad() {
   if (kgN) ck.push('<div><span class="tag t-kg">' + kgN + '</span> loose wire row(s): GI / Tata / PVC / Supreme wire is kept in <b>kg</b>. Check the yellow quantities are kg, not coils.</div>');
   if (shortN) ck.push('<div><span class="tag t-warn">' + shortN + '</span> row(s) take more than the godown has (red underline). You can still save — it will show up in Negatives.</div>');
   $('loadChecks').innerHTML = ck.join('');
+  if (g.rows.length) h += addLn(lastCust, g.rows.length);
   $('loadTable').innerHTML = h + '</tbody>';
   const live = g.rows.filter(r => !r.skip);
   const badQty = live.some(r => !(r.qty > 0));
@@ -3522,6 +3531,12 @@ $('pcSave').onclick = async () => {
     if (G.prod && G.prod.p) onPmRead();
   } catch (e) { $('pcMsg').innerHTML = '<span class="tag t-bad">' + esc(e.message) + '</span>'; }
 };
+$('loadTable').addEventListener('click', e => {
+  const b = e.target.closest('button.addl'); if (!b || !G.load) return;
+  const at = Math.min(+b.dataset.addat, G.load.rows.length);
+  G.load.rows.splice(at, 0, { cust: b.dataset.cust, src: '', nosRaw: '', nos: null, per: null, total: null, prod: '', how: 'new', sugg: [], basis: 'nos', qty: null, loc: 'WH', manual: true });
+  renderLoad(); const p = document.querySelector('#loadTable input[data-f=prod][data-i="' + at + '"]'); if (p) p.focus();
+});
 $('loadAdd').onclick = () => {
   const g = G.load; if (!g) return; const last = g.rows[g.rows.length - 1];
   g.rows.push({ cust: last ? last.cust : '', src: '', nosRaw: '', nos: null, per: null, total: null, prod: '', how: 'new', sugg: [], basis: 'nos', qty: null, loc: 'WH', manual: true });
