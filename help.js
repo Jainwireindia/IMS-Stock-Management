@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   if (window.IMSHelp) return;
-  const HELP_VERSION = '1.0.0';
+  const HELP_VERSION = '1.0.1';
 
   const APPS = { all: 'Start here', entry: 'Entry tool', dash: 'Dashboard', check: 'Sheet Check' };
   const k = s => '<kbd>' + s + '</kbd>';
@@ -69,7 +69,7 @@
       'Items are counted in <b>pieces / rolls</b> (sheets, rolls, bags) or in <b>kg</b> (wire). Reports never add pieces and kg together.',
       'Quantities keep up to 3 decimals (wire kg). A cell format of "0" in the sheet shows 3324.3 as 3324 — the value is still 3324.3.']) },
 
-  { id: 'words', app: 'all', title: 'Words used in the tools', short: 'WC, Lite, coiling, Usage, Transfer, Stock correction, red / green level…', body:
+  { id: 'words', app: 'all', title: 'Words used in the tools', short: 'WC, Lite, coiling, Usage, Transfer, Stock Correction, red / green level…', body:
     '<dl class="hd">' +
     '<dt>WH · BB2 · BB1</dt><dd>The three godowns. Branches (Jain EKM, Calicut, Kannur, Office) are other places: stock sent there leaves our stock.</dd>' +
     '<dt>WC roll</dt><dd>A weldmesh roll as it comes off the M-2 / M-3 machine at BB2, <i>without coiling</i> (e.g. <i>WC 17x17x2mmx5 lite</i>).</dd>' +
@@ -79,7 +79,7 @@
     '<dt>Usage</dt><dd>STOCK OUT type for raw material used in production (wire kg, WC rolls).</dd>' +
     '<dt>Sales</dt><dd>STOCK OUT type for goods that left to a customer.</dd>' +
     '<dt>Transfer Out / Transfer in</dt><dd>Stock moving between godowns. Between WH, BB2 and BB1 both rows are written; column F (Godown) holds the other godown.</dd>' +
-    '<dt>Stock correction</dt><dd>A row that sets the book right after a physical count (IN when the godown has more, OUT when it has less).</dd>' +
+    '<dt>Stock Correction</dt><dd>A row that sets the book right after a physical count (IN when the godown has more, OUT when it has less).</dd>' +
     '<dt>Red / green level</dt><dd>Reorder point and target stock of an item (Restock Order tab). Below red = restock; to order = green − stock.</dd>' +
     '<dt>Learned name</dt><dd>A name from a message or loading list that the tool has linked to the IMS product once; next time it is filled in by itself.</dd></dl>' },
 
@@ -185,11 +185,12 @@
       'A party that is one of our branches (Jain EKM, Calicut, Kannur, Office) is saved as <b>Transfer Out</b> to that branch, not as Sales.',
       '<b>Show</b> on a waiting pill opens that list now; ✕ removes it. <b>Clear</b> (press twice) drops the list on view; the next one opens.',
       'Lists and your edits stay on this device until saved or cleared — even after closing the tool.',
+      'A party is a row with no Nos and no weight (a Total of 0 from a dragged formula is fine). "Delivery - …" lines under a party are skipped.',
       'The same file cannot be saved twice (the sheet checks the file name and date).']) },
 
   { id: 'e-quick', app: 'entry', title: 'Quick entry', short: 'Purchases, returns, small sales, usage, corrections.', body:
     steps(['Paste lines like ' + k('1x1x12x5 4mm 20') + ' or ' + k('Gi Wire 2.5mm - 300 kg') + ' — the last number on a line is the quantity — or add rows one by one.',
-      'Pick the type (Purchase, Return, Production, Stock Correction, Opening balance go IN; Sales, Usage, Stock correction go OUT) and the godown.',
+      'Pick the type (Purchase, Return, Production, Stock Correction, Opening balance go IN; Sales, Usage, Stock Correction go OUT) and the godown.',
       'Check the date and press Save.']) +
     tip('For stock moving between godowns use ' + go('e-xfer', 'Godown transfer') + ', not two quick entries.') },
 
@@ -206,7 +207,7 @@
       'For each difference open <b>Correction · why</b>: it shows the correction entry and any entry that may explain the difference (made after the count, wrong date, wrong godown, a similar name, stock below 0).',
       'Press <b>Save count</b>. The count is kept on this device until then.']) +
     '<h4>Corrections</h4>' + list([
-      '<b>Make correction</b> saves one <b>Stock correction</b> row per item, dated on its count date: into STOCK IN when the godown has more than the book, into STOCK OUT when it has less.',
+      '<b>Make correction</b> saves one <b>Stock Correction</b> row per item, dated on its count date: into STOCK IN when the godown has more than the book, into STOCK OUT when it has less.',
       'Check <b>Why</b> first: if a wrong entry explains the difference, fix that entry instead.',
       '<b>Ignore</b> keeps the count but makes no correction.',
       'Then copy the corrections with ' + go('e-copy', 'Copy to original sheet') + '.']) },

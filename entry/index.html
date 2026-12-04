@@ -804,7 +804,7 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
 <script src="../help.js" defer></script>
 <script>
 'use strict';
-const VERSION = 'v2.10.0';
+const VERSION = 'v3.0.1';
 const SHEET_SCRIPT = 'v2.6.0';
 const ORIG_URL = 'https://docs.google.com/spreadsheets/d/1chKSz8QzTCTq6rfvbCcpJd0CsdkzyLIh2w09PBX3nS4/edit';   // the original IMS sheet (MIS)
 const DASH_URL = '../';   // the IMS Stock Dashboard (same site, one folder up)
@@ -1233,7 +1233,11 @@ function parseLoading(aoa, fileName) {
     if (!title && !rows.length && !cust && (dateFromText(name) || /loading|^for\s/i.test(name))) { title = name; date = dateFromText(name); continue; }
     const cols = []; for (let j = f.i + 1; j < Math.max(row.length, f.i + 4) && cols.length < 3; j++) if (!gcols[j]) cols.push(j);
     const nosRaw = row[cols[0]], perV = row[cols[1]], totV = row[cols[2]];
-    if (blank(nosRaw) && blank(perV) && blank(totV)) { cust = name; continue; }   // party heading
+    // party heading: no Nos and no weight; the Total may be empty or 0 (a "=D18*G18" formula dragged onto the party row)
+    if (blank(nosRaw) && blank(perV) && (blank(totV) || num(totV) === 0)) {
+      if (/^delivery\b/i.test(name)) continue;   // "Delivery - Perunad": a note under the party, not a new party
+      cust = name; continue;
+    }
     const per = num(perV), total = num(totV);
     const marks = Object.keys(gcols).filter(j => !blank(row[j]) && !/^\s*[x✗✕×-]\s*$/i.test(String(row[j])));
     rows.push({ cust, src: name, nosRaw: blank(nosRaw) ? '' : String(nosRaw), nos: num(nosRaw), per,
@@ -2162,7 +2166,7 @@ function renderQuick() {
 }
 function typeOptions(sel) {
   return '<optgroup label="STOCK IN">' + IN_TYPES.map(t => '<option' + (t === sel ? ' selected' : '') + '>' + t + '</option>').join('') + '</optgroup>' +
-    '<optgroup label="STOCK OUT">' + OUT_TYPES.map(t => '<option' + (t === sel ? ' selected' : '') + ' value="' + t + '">' + t + (t === 'Stock correction' ? ' (out)' : '') + '</option>').join('') + '</optgroup>';
+    '<optgroup label="STOCK OUT">' + OUT_TYPES.map(t => '<option' + (t === sel ? ' selected' : '') + ' value="' + t + '">' + (t === 'Stock correction' ? 'Stock Correction (out)' : t) + '</option>').join('') + '</optgroup>';
 }
 
 /* ───────── TRANSFER tab ───────── */
@@ -2853,7 +2857,7 @@ function scCalc(prod, loc, date, before, b) {
 const scCore = n => norm(n).replace(/^wc\s+/, '').replace(/\s*lite$/, '').replace(/\s+/g, '');
 function scSiblings(prod) { const c = scCore(prod), k = norm(prod); return S.products.filter(p => scCore(p.p) === c && norm(p.p) !== k).map(p => p.p); }
 const scDesc = e => (e.s > 0 ? '+' : '−') + fmtN(e.q) + ' ' + esc(e.type || '?') + (e.god ? ' (' + esc(e.god) + ')' : '') + ' · ' + (e.local ? e.dir + ' <span class="tag t-info">not in the sheet yet</span>' : e.dir + ' row ' + e.row);
-const scEntry = (D, date) => D > 0 ? 'STOCK IN +' + fmtN(D) + ' · Stock Correction · ' + date : 'STOCK OUT ' + fmtN(-D) + ' · Stock correction · ' + date;
+const scEntry = (D, date) => D > 0 ? 'STOCK IN +' + fmtN(D) + ' · Stock Correction · ' + date : 'STOCK OUT ' + fmtN(-D) + ' · Stock Correction · ' + date;
 // Possible reasons for a difference D = physical − stock at count. Each one is a single change that would make it match.
 function scWhy(prod, loc, date, D, before, c, counted, b) {
   b = b || scBook(date); const out = [];
@@ -3185,7 +3189,7 @@ async function scDoCorrect(pick, date) {
     if (!j.ok) throw new Error(/Correction date must be/.test(j.error || '') && !date ? 'The sheet script is older than ' + SHEET_SCRIPT + ': type a correction date, or paste the new Code.gs and deploy a new version.' : j.error);
     SC.cid = null; SC.cidSig = null; SC.sel.clear();
     const at = nowStr(); pick.forEach(x => { x.status = 'Corrected'; x.batch = j.batch || x.batch; x.sAt = at; }); scRenderList();   // shown at once
-    $('scMsg').textContent = (j.again ? 'Already saved' : j.rows + ' Stock correction row(s) saved') + ' (batch ' + j.batch + '). Copy them to the original sheet from Copy to original sheet.' + (j.warn ? ' ' + j.warn : '');
+    $('scMsg').textContent = (j.again ? 'Already saved' : j.rows + ' Stock Correction row(s) saved') + ' (batch ' + j.batch + '). Copy them to the original sheet from Copy to original sheet.' + (j.warn ? ' ' + j.warn : '');
     loadAll({ quiet: true, after: () => scLoad(true) });   // the new rows into the tool, then the count list read again quietly
   } catch (e) { $('scMsg').textContent = e.message === 'Failed to fetch' ? 'Could not reach the sheet script. Press Make correction again; it will not save twice.' : e.message; scLoad(true); }
   finally { SC.busy = false; }
