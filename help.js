@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   if (window.IMSHelp) return;
-  const HELP_VERSION = '1.2.0';
+  const HELP_VERSION = '1.2.1';
 
   const APPS = { all: 'Start here', items: 'Item Master', entry: 'Entry tool', dash: 'Dashboard', check: 'Sheet Check' };
   const k = s => '<kbd>' + s + '</kbd>';
@@ -263,7 +263,7 @@
       '<b>Sales and production — last 30 days</b> and <b>Stock by category</b> (pieces and kg kept apart).',
       'Click a section title to fold it open; click an item name to open its <b>item card</b>. ' + k('F1') + ' on a report opens its help; ⟳ gets the latest figures.']) },
   { id: 'd-stock', app: 'dash', title: 'Current stock and the item card', short: 'WH, BB2, BB1 and total of every item; click one for its card.', body:
-    list(['Search, sort and filter by category, status and godown. <b>Download for Excel</b> gives the list as a file.',
+    list(['The dashboard opens on this page (first in the menu); <b>Dashboard</b> is right below it.', 'Search, sort and filter by category, status and godown. <b>Download for Excel</b> gives the list as a file.',
       'Status: <b>Low</b> (below red level), <b>In stock</b>, <b>Excess</b> (above green), <b>Negative</b>, or blank when no level is set.',
       'On a phone each item is two lines; <b>More</b> shows sold in 30 days and days left.',
       '<b>Item card</b>: stock per godown, status and levels, sold in 30 days, days left, item turns, lowest / highest stock, the stock chart and the last movements.']) },

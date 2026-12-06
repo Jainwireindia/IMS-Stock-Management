@@ -536,8 +536,8 @@ a.hlink::before{content:"?";display:inline-grid;place-items:center;width:15px;he
     </div>
   </div>
   <nav class="snav" id="nav">
-    <a data-t="dash" data-role="mgmt staff"><svg width="20" height="20"><use href="#i-dash"/></svg><span class="lbl">Dashboard</span></a>
     <a data-t="stock" data-role="mgmt staff user"><svg width="20" height="20"><use href="#i-box"/></svg><span class="lbl">Current stock</span></a>
+    <a data-t="dash" data-role="mgmt staff"><svg width="20" height="20"><use href="#i-dash"/></svg><span class="lbl">Dashboard</span></a>
     <a id="toEntry" href="entry/" data-role="staff"><svg width="20" height="20"><use href="#i-entry"/></svg><span class="lbl">IMS Stock Entry</span></a>
     <a class="grp" data-grp="reports" data-role="mgmt staff"><svg width="20" height="20"><use href="#i-chart"/></svg><span class="lbl">Reports</span><svg class="chev" width="16" height="16"><use href="#i-chev"/></svg></a>
     <div class="sub" data-role="mgmt staff">
@@ -603,7 +603,7 @@ a.hlink::before{content:"?";display:inline-grid;place-items:center;width:15px;he
 <script>
 'use strict';
 /* ───────── shell: login, loading the data, theme ───────── */
-const VERSION = 'v1.7.1', SHEET_SCRIPT = 'v2.3.1', ENTRY_URL = 'entry/';
+const VERSION = 'v1.7.2', SHEET_SCRIPT = 'v2.3.1', ENTRY_URL = 'entry/';
 const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwpYrxJhyc5gOd1ZABq3x0vYQdpmr2aixqcKCV8Sjv9Jo3IAdGboRMpHbW9_sSlA1aw/exec';   // new sheet (06-11-2026)
 // the old sheet's address, if a browser still has it saved, is dropped so it uses the new sheet
 try { if (localStorage.getItem('ims.url') === 'https://script.google.com/macros/s/AKfycbws7kmv6v4aR-UvP22BTQS7DtoMMFbrv4aKdbseCPuthXisC3wI7e9U-SOWMU_uDng/exec') localStorage.removeItem('ims.url'); } catch (e) {}
@@ -1993,7 +1993,7 @@ const TITLES = {
   'r-inv': ['Inventory turns', 'How fast stock is sold and replaced'], 'r-item': ['Item turns', 'Turns per item'], 'r-checks': ['Data checks', 'Things that make the figures less accurate']
 };
 const RENDER = { dash: renderDash, stock: renderStock, 'r-top': renderTop, 'r-slow': renderSlow, 'r-restock': renderRestock, 'r-move': renderMove, 'r-xfer': renderXfer, 'r-neg': renderNeg, 'r-month': renderMonth, 'r-prod': renderProdR, 'r-pvs': renderPvs, 'r-wire': renderWire, 'r-inv': renderInv, 'r-item': renderItem, 'r-checks': renderChecks };
-let ROLE = 'mgmt', CUR = 'dash';
+let ROLE = 'mgmt', CUR = 'stock';   // the tool opens on Current stock
 // Help (help.js, F1): the topic of the page on screen
 window.IMS_HELP_APP = 'dash';
 window.IMS_HELP_CONTEXT = () => ({ dash: 'd-overview', stock: 'd-stock', 'r-top': 'd-reports', 'r-slow': 'd-reports', 'r-restock': 'd-reports', 'r-move': 'd-reports', 'r-month': 'd-reports',
