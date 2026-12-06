@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   if (window.IMSHelp) return;
-  const HELP_VERSION = '1.1.5';
+  const HELP_VERSION = '1.2.0';
 
   const APPS = { all: 'Start here', items: 'Item Master', entry: 'Entry tool', dash: 'Dashboard', check: 'Sheet Check' };
   const k = s => '<kbd>' + s + '</kbd>';
@@ -126,6 +126,16 @@
     '<p>It also warns when fewer rows are found than were saved (rows moved or deleted in the sheet by hand).</p>' +
     '<h4>Undo</h4><p>Only the latest save can be undone, and only while its rows are still the last rows of the sheet. Undo clears those rows; the save then shows <i>undone</i>.</p>' +
     tip('From the sync window, <b>Last saved</b> opens a save here directly with its details.') },
+  { id: 'e-dup', app: 'entry', title: 'Double-entry check and closing safely', short: 'Before every save the rows are checked against the sheet; closing while saving asks first.', body:
+    '<p>Every save (production, loading list, quick entry, transfer) is checked against the rows already in the sheet and the saves still being sent. It takes a fraction of a second. If something looks doubled, the rows are listed and the save waits for <b>Save anyway</b>.</p>' +
+    '<dl class="hd">' +
+    '<dt>Already in the sheet</dt><dd>The same date, item, quantity, godown and type (and the same other godown for a transfer) is already there — with its sheet row, or "still being sent". Usually the same list saved twice. Check the slip: if it is the same entry, do not save; if it really happened twice, press Save anyway.</dd>' +
+    '<dt>Looks like a repeat</dt><dd>A transfer between WH, BB2 and BB1 with the same item, quantity and route as one up to 7 days before or after. Often an old transfer list entered again on a new date. Check the date on the slip.</dd>' +
+    '<dt>Twice in this save</dt><dd>The same transfer line is in the list twice (pasted twice?). Delete one line, or Save anyway if both are real.</dd></dl>' +
+    list(['<b>Sales</b> rows are only flagged when at least half of the save\'s Sales rows are already in the sheet (the same list again): two customers can buy the same item and quantity on one day.',
+      'A production or loading file already saved is still caught first by its file and date ("Already saved").',
+      'Rows typed straight into the sheet by hand are not checked here — Sheet Check › Sheet health lists them (Possible double entry, Transfer that looks repeated).']) +
+    '<h4>Closing the tool while saving</h4><p>While a save is waiting or being sent, closing the tab or app makes the browser ask "Leave site?" first — press <b>Cancel</b> and wait for the sync window to show everything saved. If it is closed anyway, saves in the queue are kept in this browser and sent the next time the tool opens on this computer (never twice). The same goes for Item Master while it writes to the sheet.</p>' },
 
   { id: 'e-prod', app: 'entry', title: 'Production', short: 'Paste the day\'s messages → check → save → office Excel.', body:
     steps(['Copy all of the day\'s WhatsApp production messages (BB1 day, BB1 night, BB2 day, BB2 night) and paste them in box 1 in one go. Press <b>Read messages</b>. The green tags show which of the four messages were found.',
@@ -229,7 +239,7 @@
   { id: 'e-copy', app: 'entry', title: 'Copy to original sheet', short: 'Today\'s new rows, ready to paste into the original IMS sheet.', body:
     steps(['Open the page: it lists everything written today in the tool sheet — by the tool or typed in the sheet itself — per tab, in the order to paste them: HELPER SHEET first (new products), then STOCK IN, then STOCK OUT.',
       'Press <b>Copy</b> on a tab.', 'Open the same tab in the original IMS sheet, click column A of the first empty row and press ' + k('Ctrl+V') + '.',
-      'Copied rows turn faded so you know they are done (they can be copied again).', '<b>Open tool sheet</b> (next to Open original sheet) opens the tool\'s own sheet, to compare a row.']) +
+      'Copied rows turn faded so you know they are done (they can be copied again).', '<b>Open tool sheet</b> (next to Open original sheet) opens the tool\'s own sheet, to compare a row.', 'While the day is read, a turning arrow shows how many seconds it has taken (usually a few). If it goes past about 30 s, check the internet and press <b>Show</b> again.']) +
     list(['<b>Changed today in rows that were already there</b>: do not paste these at the end — find the same row in the original and change it by hand.',
       'Rows from the last 7 days that were never copied on this device are shown too, so nothing is missed.']) },
 
@@ -315,6 +325,9 @@
   { id: 'c-health', app: 'check', title: 'Sheet health', short: 'Problems inside one sheet that make Current Stock wrong.', body:
     list(['<b>Not counted</b> (red): rows Current Stock leaves out — e.g. a product name not in the HELPER SHEET, a godown that is not WH / BB2 / BB1, a quantity typed as text, or decimals hidden by a "0" cell format.',
       '<b>Check</b> (amber): counted, but they look wrong (negative or odd quantities, transfers without a godown…).',
+      '<b>Possible double entry (same day)</b>: rows with the same date, product, qty, godown and type (Sales left out), newest first. A day and a night shift can produce the same — check the slip, and delete the extra row in both sheets if it was entered twice.',
+      '<b>Transfer that looks repeated</b>: a WH / BB2 / BB1 transfer with the same product, qty and route as one up to 7 days earlier — often an old list typed again on a new date (its Transfer in is then usually missing too).',
+      'Set <b>Check entries from</b> to a recent date to see only new problems, not old history.',
       'An <i>Opening balance</i> of 0 is not a problem and is not listed.',
       'Switch between Original and Entry copy with the two buttons.']) }
   ];

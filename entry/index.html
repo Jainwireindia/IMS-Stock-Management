@@ -461,6 +461,9 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
 
 /* refresh button spins while the page is reading from or saving to the sheet */
 @keyframes imsSpin{to{transform:rotate(360deg)}}
+.chase{display:inline-flex;align-items:center;gap:7px;color:var(--brand);font-variant-numeric:tabular-nums}
+.chase svg{animation:imsSpin 1s linear infinite}
+@media (prefers-reduced-motion: reduce){.chase svg{animation-duration:3s}}
 #refresh svg{transform-origin:50% 50%}
 #refresh.spin svg{animation:imsSpin .9s linear infinite}
 #refresh.spin{color:var(--brand)}
@@ -521,6 +524,7 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
   <symbol id="i-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="7" height="15" rx="1.5"/><rect x="13.5" y="4.5" width="7" height="15" rx="1.5"/><path d="M5.5 9h3M5.5 12.5h3M15.5 9h3M15.5 12.5h3"/></g></symbol>
   <symbol id="i-items" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M7.5 8.5h9M7.5 12h9M7.5 15.5h5.5"/></g></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6l-6 6 6 6"/><path d="M4 12h16"/></g></symbol>
+  <symbol id="i-chase" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a8 8 0 1 1-7.4 5"/><path d="M1.2 11.4 4.6 9l1.3 4"/></g></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4.4L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.6 4.4L20 16"/><path d="M20 20.5V16h-4.5"/></g></symbol>
 </svg>
 <div id="gate" hidden>
@@ -817,7 +821,7 @@ h1,h2,h3,h4,th,.top h1,legend,details.sec>summary .t,table th{color:var(--v-head
 <script src="../help.js" defer></script>
 <script>
 'use strict';
-const VERSION = 'v3.1.2';
+const VERSION = 'v3.2.0';
 const SHEET_SCRIPT = 'v2.7.2';
 const ORIG_URL = 'https://docs.google.com/spreadsheets/d/1chKSz8QzTCTq6rfvbCcpJd0CsdkzyLIh2w09PBX3nS4/edit';   // the original IMS sheet (MIS)
 const DASH_URL = '../';   // the IMS Stock Dashboard (same site, one folder up)
@@ -2405,14 +2409,74 @@ function pendingDup(kind, fileDate, fileName) {
     S.batches.find(b => b.kind === kind && b.fileDate === fileDate && b.fileName === fileName && b.status === 'SAVED');
 }
 
+/* Double-entry check before a save. One index of the sheet's rows (plus saves still being sent), built once and
+   rebuilt only when the rows change — a save checks its rows against it in a few milliseconds.
+   · Already in the sheet: same date, item, qty, godown, type (and to/from godown).
+     Sales rows only count when at least half of the save's Sales rows are already there (the same list saved again):
+     two customers can buy the same item and qty on one day.
+   · Looks like a repeat: a transfer between WH / BB2 / BB1 with the same item, qty and route within 7 days.
+   · Twice in this save: the same transfer line twice in the list. */
+const DUP = { src: null, key: '', ex: null, rt: null };
+const OWN_G = new Set(['WH', 'BB1', 'BB2']);
+function dSer(s) { const m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(String(s || '')); return m ? Date.UTC(+m[3], +m[2] - 1, +m[1]) / 864e5 : null; }
+function dupKey(dir, date, prod, qty, loc, type, gd) { return dir + '|' + date + '|' + norm(prod) + '|' + r3(+qty) + '|' + String(loc || '').trim().toUpperCase() + '|' + String(type || '').trim().toLowerCase() + '|' + String(gd || '').trim().toUpperCase(); }
+function isOwnXfer(type, loc, gd) { return /transfer/i.test(type || '') && OWN_G.has(String(loc || '').trim().toUpperCase()) && OWN_G.has(String(gd || '').trim().toUpperCase()); }
+function dupIndex() {
+  if (!S.log) return null;
+  const key = S.log.IN.length + '|' + S.log.OUT.length + '|' + (S.logGen || 0);
+  if (DUP.src === S.log && DUP.key === key) return DUP;
+  const ex = new Map(), rt = new Map();
+  for (const dir of ['IN', 'OUT']) for (const r of S.log[dir]) {   // [row, date, product, qty, location, type, flag, godown, cid]
+    const k = dupKey(dir, r[1], r[2], r[3], r[4], r[5], r[7]);
+    (ex.get(k) || ex.set(k, []).get(k)).push(r);
+    if (isOwnXfer(r[5], r[4], r[7])) { const k2 = dir + '|' + norm(r[2]) + '|' + r3(+r[3]) + '|' + String(r[4]).trim().toUpperCase() + '|' + String(r[7]).trim().toUpperCase(); (rt.get(k2) || rt.set(k2, []).get(k2)).push(r); }
+  }
+  Object.assign(DUP, { src: S.log, key, ex, rt });
+  return DUP;
+}
+function dupCheck(rows) {
+  const ix = dupIndex(); if (!ix) return [];
+  const hits = [], seen = new Map(), where = r => r[0] != null ? 'row ' + r[0] : 'still being sent';
+  const sales = rows.filter(r => /^sales$/i.test(r.type)), salesHit = [];
+  rows.forEach((r, n) => {
+    const k = dupKey(r.dir, r.date, r.prod, r.qty, r.loc, r.type, r.gd), a = ix.ex.get(k);
+    if (a && a.length) { const h = { r, kind: 'same', note: a.slice(0, 3).map(x => where(x)).join(', ') + (a.length > 3 ? ' …' : '') }; if (/^sales$/i.test(r.type)) salesHit.push(h); else hits.push(h); }
+    else if (isOwnXfer(r.type, r.loc, r.gd)) {
+      const d = dSer(r.date), b = (ix.rt.get(r.dir + '|' + norm(r.prod) + '|' + r3(+r.qty) + '|' + String(r.loc).trim().toUpperCase() + '|' + String(r.gd).trim().toUpperCase()) || [])
+        .filter(x => { const e = dSer(x[1]); return d != null && e != null && e !== d && Math.abs(e - d) <= 7; });
+      if (b.length) hits.push({ r, kind: 'near', note: b.slice(0, 2).map(x => x[1] + ' (' + where(x) + ')').join(', ') });
+    }
+    if (isOwnXfer(r.type, r.loc, r.gd)) { if (seen.has(k)) hits.push({ r, kind: 'twice', note: 'line ' + (seen.get(k) + 1) + ' and ' + (n + 1) }); else seen.set(k, n); }
+  });
+  if (salesHit.length && salesHit.length * 2 >= sales.length) hits.push(...salesHit);
+  return hits;
+}
+function dupHtml(hits) {
+  const lab = { same: ['Already in the sheet', 't-bad'], near: ['Looks like a repeat', 't-warn'], twice: ['Twice in this save', 't-warn'] };
+  const show = hits.filter(h => !(h.r.dir === 'IN' && /transfer/i.test(h.r.type) && hits.some(o => o !== h && o.r.dir === 'OUT' && o.kind === h.kind && norm(o.r.prod) === norm(h.r.prod) && o.r.qty === h.r.qty)));   // a transfer shows once (its Out line)
+  const L = show.slice(0, 8).map(h => { const r = h.r, route = r.gd ? (r.dir === 'OUT' ? r.loc + ' → ' + r.gd : r.gd + ' → ' + r.loc) : r.loc;
+    return '<li><span class="tag ' + lab[h.kind][1] + '">' + lab[h.kind][0] + '</span> ' + esc(r.date) + ' · <b>' + esc(r.prod) + '</b> · ' + fmtN(r.qty) + ' · ' + esc(route) + ' · ' + esc(r.type) + ' <span class="muted">— ' + (h.kind === 'near' ? 'same as ' : h.kind === 'twice' ? '' : 'sheet ') + esc(h.note) + '</span></li>'; });
+  return '<div class="msg warn"><b>Possible double entry — check before saving.</b> ' + show.length + ' line' + (show.length === 1 ? '' : 's') + ':<ul style="margin:6px 0 8px 18px">' + L.join('') + '</ul>' +
+    (show.length > 8 ? '<div class="muted">…and ' + (show.length - 8) + ' more.</div>' : '') +
+    '<div class="row"><button class="b d" data-dupok>Save anyway</button> <a href="#" data-help="e-dup" class="hlink">Help</a></div></div>';
+}
+
 // Save button: queue it, show it, clear the screen for the next entry
 function doSave(kind, payload, msgEl, btn, onDone, doneEl) {
   const imp = payload.imp || {};
+  if (!payload.dupOk && !((kind === 'production' || kind === 'loading') && !payload.force && pendingDup(kind, imp.fileDate, imp.fileName))) {
+    const hits = dupCheck(payload.rows || []);
+    if (hits.length) {
+      msgEl.innerHTML = dupHtml(hits);
+      msgEl.querySelector('[data-dupok]').onclick = () => doSave(kind, Object.assign({}, payload, { dupOk: true }), msgEl, btn, onDone, doneEl);
+      return;
+    }
+  }
   if ((kind === 'production' || kind === 'loading') && !payload.force) {
     const d = pendingDup(kind, imp.fileDate, imp.fileName);
     if (d) {
       msgEl.innerHTML = '<span class="tag t-warn">Already saved</span> This ' + esc(KIND_LABEL[kind].toLowerCase()) + ' for ' + esc(imp.fileDate) + ' was saved before' + (d.at ? ' (' + esc(d.at) + ')' : d.created ? ' (' + esc(d.created) + ')' : '') + '. <button class="b d" id="force-' + kind + '">Save again anyway</button>';
-      $('force-' + kind).onclick = () => doSave(kind, Object.assign({}, payload, { force: true }), msgEl, btn, onDone, doneEl);
+      $('force-' + kind).onclick = () => doSave(kind, Object.assign({}, payload, { force: true, dupOk: true }), msgEl, btn, onDone, doneEl);
       return;
     }
   }
@@ -2539,7 +2603,11 @@ document.addEventListener('click', e => {
   obStore(); obRender(); obSync();
 });
 window.addEventListener('online', () => { OB.tries = 0; obSync(); });
-window.addEventListener('beforeunload', e => { if (OB.items.some(i => i.state === 'waiting' || i.state === 'sending')) { e.preventDefault(); e.returnValue = ''; } });
+// closing the tab / app while something is being saved: the browser asks "Leave site?" first.
+// (Saves in the outbox are also kept in this browser and sent the next time the tool opens.)
+const READ_ACTIONS = new Set(['login', 'ping', 'me', 'stock', 'dash', 'all', 'check', 'today', 'load', 'log', 'links', 'countList', 'countBook', 'items']);
+function writingNow() { return OB.items.some(i => i.state === 'waiting' || i.state === 'sending') || [...SYNCLOG.live.values()].some(c => !READ_ACTIONS.has(c.a)); }
+window.addEventListener('beforeunload', e => { if (writingNow()) { e.preventDefault(); e.returnValue = ''; } });
 obLoad();
 
 /* ───────── Sync report (read-only view of SYNCLOG) ───────── */
@@ -3257,14 +3325,23 @@ async function loadToday(quiet) {
   if (!S.token || CP.busy) return;
   const day = $('cpDay').value.trim() || todayStr();
   if (!/^\d{2}-\d{2}-\d{4}$/.test(day)) { $('cpMsg').textContent = 'Day must be DD-MM-YYYY'; return; }
-  CP.busy = true; if (!quiet) $('cpMsg').textContent = 'Loading…';
+  CP.busy = true; if (!quiet) cpLoading(true);
   try {
     const j = await api('today', { day, earlier: 7 });
+    cpLoading(false);
     if (!j.ok) throw new Error(j.error === 'Unknown action' || /not allowed|unknown/i.test(j.error || '') ? 'The sheet script is older than ' + SHEET_SCRIPT + '. Paste the new Code.gs and deploy a new version.' : j.error);
     if (!j.tabs) throw new Error('The sheet script is older than ' + SHEET_SCRIPT + '. Paste the new Code.gs and deploy a new version.');
     CP.data = j; { const o = cpLink('orig'), t = cpLink('tool'); if (o) $('cpOpenO').href = o; if (t) $('cpOpenT').href = t; } $('cpMsg').textContent = 'Checked ' + hmNow(); renderCopy();
-  } catch (e) { $('cpMsg').textContent = e.message === 'Failed to fetch' ? 'Could not reach the sheet script.' : e.message; }
+  } catch (e) { cpLoading(false); $('cpMsg').textContent = e.message === 'Failed to fetch' ? 'Could not reach the sheet script.' : e.message; }
   finally { CP.busy = false; }
+}
+// "Loading… 4 s" with a turning arrow while today's rows are read
+function cpLoading(on) {
+  clearInterval(CP.tick); CP.tick = 0;
+  if (!on) return;
+  const t0 = Date.now(), m = $('cpMsg');
+  const show = () => { m.innerHTML = '<span class="chase"><svg width="18" height="18" aria-hidden="true"><use href="#i-chase"/></svg>Loading… ' + Math.floor((Date.now() - t0) / 1000) + ' s</span>'; };
+  show(); CP.tick = setInterval(show, 1000);
 }
 // link to one tab: gid from the sheet script (v2.3.3+); without it, the sheet opens at its first tab
 function cpLink(which, k) {

@@ -110,7 +110,7 @@ code{font:12.5px ui-monospace,Consolas,monospace;background:var(--line2);padding
 <script src="help.js" defer></script>
 <script>
 'use strict';
-const VERSION = 'v1.0.1';   // Item Master
+const VERSION = 'v1.0.2';   // Item Master
 const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwpYrxJhyc5gOd1ZABq3x0vYQdpmr2aixqcKCV8Sjv9Jo3IAdGboRMpHbW9_sSlA1aw/exec';
 const EMBED = new URLSearchParams(location.search).get('embed') === '1' && window.parent !== window;
 const $ = id => document.getElementById(id);
@@ -124,8 +124,12 @@ window.IMS_HELP_APP = 'items'; window.IMS_HELP_CONTEXT = () => 'i-master';
 
 function tell(type) { if (EMBED) try { window.parent.postMessage({ ims: 'items', type }, location.origin); } catch (e) {} }
 function msg(t, cls) { $('msg').innerHTML = t ? '<div class="msg ' + (cls || 'info') + '">' + t + '</div>' : ''; }
+let WRITING = 0;   // saves on their way to the sheet: closing the window asks first
+window.addEventListener('beforeunload', e => { if (WRITING > 0) { e.preventDefault(); e.returnValue = ''; } });
 async function api(action, extra) {
-  const r = await fetch(S.url, { method: 'POST', body: JSON.stringify(Object.assign({ token: S.token, action, user: S.name }, extra || {})) });
+  const w = action !== 'items'; if (w) WRITING++;
+  let r; try { r = await fetch(S.url, { method: 'POST', body: JSON.stringify(Object.assign({ token: S.token, action, user: S.name }, extra || {})) }); }
+  finally { if (w) WRITING--; }
   const j = await r.json();
   if (j && j.ok === false && j.auth) throw new Error(j.error + ' — log in again in the dashboard or the entry tool.');
   return j;

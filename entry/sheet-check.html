@@ -277,7 +277,7 @@ a.hlink::before{content:"?";display:inline-grid;place-items:center;width:15px;he
 <script src="../help.js" defer></script>
 <script>
 "use strict";
-const VERSION = "2.7.1";
+const VERSION = "2.8.0";
 // Help (help.js, F1): the topic of the page on screen
 window.IMS_HELP_APP = "check";
 try { document.getElementById("scVer").textContent = "v" + VERSION + " · WH · BB2 · BB1"; } catch (e) {}
@@ -438,6 +438,7 @@ async function parseFile(buf, fileName){
     const C = {date: colOf(hd.h, x => x.startsWith("date")), prod: colOf(hd.h, x => x === "product"), qty: colOf(hd.h, x => x.startsWith("qty")),
       loc: colOf(hd.h, x => x.startsWith("location") || x.startsWith("godown")), type: colOf(hd.h, x => x === "type" || x.startsWith("type"))};
     if(C.qty < 0 || C.loc < 0) throw new Error(TABS[key].toUpperCase() + ": QTY or Location column not found.");
+    C.gd = hd.h.findIndex((x, i) => i !== C.loc && x.startsWith("godown"));   // the other godown of a transfer (column F), if the tab has one
     const list = [];
     for(let r = hd.r + 1; r < rows.length; r++){
       const row = rows[r]; if(!row) continue;
@@ -450,8 +451,8 @@ async function parseFile(buf, fileName){
       let qty = null, qtyText = null;
       if(typeof qtyRaw === "number") qty = qtyRaw;
       else if(qtyRaw !== null && qtyRaw !== "") qtyText = typeof qtyRaw === "object" ? (qtyRaw.err || "error") : String(qtyRaw);
-      const loc = txt(lc), type = txt(tc);
-      list.push({r, ds, dateText, product, p: product, pn: normName(product), pl: low(product),
+      const loc = txt(lc), type = txt(tc), gd = C.gd >= 0 ? txt(row[C.gd]).trim().toUpperCase() : "";
+      list.push({r, ds, dateText, product, p: product, pn: normName(product), pl: low(product), G: gd,
         qty, qtyText, qtyDateFmt: !!(qc && qc.d && typeof qtyRaw === "number"),
         qtyHidden: !!(qc && !qc.d && typeof qtyRaw === "number" && qc.dec != null && decPlaces(qtyRaw) > qc.dec),   // e.g. 3324.3 in a "0" cell shows 3324
         loc, L: loc.trim().toUpperCase(), type, T: low(type).trim()});
@@ -668,6 +669,12 @@ function healthOf(fAll, fromDs){
   add("amber","transfer","Transfer in and Transfer Out don't balance",
     "For this date and product, Transfer in (Stock In) and Transfer Out (Stock Out) are not the same total. Normal if goods came from or went to another branch; otherwise one side is missing or has a different date.",
     transfers(f), ["date","product","tin","tout","gap"]);
+  add("amber","dbl","Possible double entry (same day)",
+    "Two or more rows with the same date, product, quantity, godown and type, newest first. Sales are left out (two customers can buy the same on one day); a day and a night shift can also produce the same. Often a list saved or pasted twice. Check the slip; if it was entered twice, delete the extra row in both sheets. Use Check entries from to see only recent ones.",
+    doubles(logs), ["tab","date","product","qtyShow","loc","type","rowsList"]);
+  add("amber","rep","Transfer that looks repeated",
+    "A transfer between WH, BB2 and BB1 with the same product, quantity and route as one up to 7 days earlier. Can be real (the same move made again), but often an old transfer list entered again on a new date — then its Transfer in is usually missing too. Check the slips.",
+    repeats(logs), ["tab","date","product","qtyShow","loc","type","rowsList"]);
   // current stock and helper
   const totals = entryTotals(fAll);
   const csRows = [];
@@ -692,6 +699,23 @@ function healthOf(fAll, fromDs){
   const order = {red:0, amber:1};
   issues.sort((a,b) => order[a.sev] - order[b.sev]);
   return issues;
+}
+// double entries: same tab, date, product, qty, godown, type and other godown (Sales not counted)
+const routeOf = r => r.G ? (r.tab === "STOCK IN" ? r.G + " → " + r.L : r.L + " → " + r.G) : r.loc;
+function doubles(logs){
+  const m = new Map();
+  logs.forEach(r => { if(r.ds == null || r.qty == null || !r.product.trim() || r.T === "sales" || r.T === "opening balance") return;
+    const k = r.tab + "|" + r.ds + "|" + r.pn + "|" + r.qty + "|" + r.L + "|" + r.T + "|" + (r.G || ""); (m.get(k) || m.set(k, []).get(k)).push(r); });
+  return [...m.values()].filter(a => a.length > 1).map(a => ({...a[0], loc: routeOf(a[0]), rowsList: "rows " + a.map(x => x.r).join(", ")})).sort((x, y) => y.ds - x.ds);
+}
+// repeated transfers between own godowns: same product, qty and route within 7 days
+function repeats(logs){
+  const m = new Map(), out = [];
+  logs.forEach(r => { if(r.ds == null || r.qty == null || !/transfer/.test(r.T) || !GODOWNS.includes(r.L) || !GODOWNS.includes(r.G)) return;
+    const k = r.tab + "|" + r.pn + "|" + r.qty + "|" + r.L + "|" + r.G; (m.get(k) || m.set(k, []).get(k)).push(r); });
+  m.forEach(a => { a.sort((x, y) => x.ds - y.ds || x.r - y.r);
+    for(let i = 1; i < a.length; i++){ const d = a[i].ds - a[i-1].ds; if(d >= 1 && d <= 7) out.push({...a[i], loc: routeOf(a[i]), rowsList: "row " + a[i].r + " · same as row " + a[i-1].r + " (" + serialToStr(a[i-1].ds) + ")"}); } });
+  return out.sort((x, y) => y.ds - x.ds);
 }
 function groupByName(rows, csTrim){
   const m = new Map();
