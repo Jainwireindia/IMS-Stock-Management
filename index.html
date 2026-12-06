@@ -134,7 +134,8 @@ details.mv>summary .nm small{color:var(--muted);margin-left:6px}
 details.mv[open]>summary{background:var(--soft);position:sticky;top:0;z-index:1}
 .mvbody{padding:4px 12px 12px}
 .mvbody tr.ob td{color:var(--muted);font-style:italic}
-.mvbody tr.cb td{font-weight:700;border-top:2px solid var(--line)}
+.mvbody tr.cb td{font-weight:700;border-bottom:2px solid var(--line)}
+.mvbody tr.ob td{border-top:2px solid var(--line)}
 .mvcust{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .tsort{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:0 0 6px}
 .tsort button{border:1px solid var(--line);background:var(--card);color:var(--brand);font:inherit;font-weight:650;border-radius:7px;padding:3px 9px;cursor:pointer}
@@ -602,7 +603,7 @@ a.hlink::before{content:"?";display:inline-grid;place-items:center;width:15px;he
 <script>
 'use strict';
 /* ───────── shell: login, loading the data, theme ───────── */
-const VERSION = 'v1.7.0', SHEET_SCRIPT = 'v2.3.1', ENTRY_URL = 'entry/';
+const VERSION = 'v1.7.1', SHEET_SCRIPT = 'v2.3.1', ENTRY_URL = 'entry/';
 const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbwpYrxJhyc5gOd1ZABq3x0vYQdpmr2aixqcKCV8Sjv9Jo3IAdGboRMpHbW9_sSlA1aw/exec';   // new sheet (06-11-2026)
 // the old sheet's address, if a browser still has it saved, is dropped so it uses the new sheet
 try { if (localStorage.getItem('ims.url') === 'https://script.google.com/macros/s/AKfycbws7kmv6v4aR-UvP22BTQS7DtoMMFbrv4aKdbseCPuthXisC3wI7e9U-SOWMU_uDng/exec') localStorage.removeItem('ims.url'); } catch (e) {}
@@ -1628,10 +1629,11 @@ function moveLedger(i, r, kAll) {
 function ledgerHtml(i, r) {
   const p = P[i], u = unitLabel(p), L = moveLedger(i, r), n = v => v == null ? '' : fmt(v), g = GOD === 'all' ? '' : ' (' + GOD + ')';
   return '<div class="tw" style="max-height:420px;overflow:auto"><table><thead><tr><th>Date</th><th>Type</th><th>Godown</th><th class="n">In</th><th class="n">Out</th><th class="n">' + (g ? GOD + ' stock' : 'Total stock') + '</th></tr></thead><tbody>' +
-    '<tr class="ob"><td>' + dStr(r[0]) + '</td><td colspan="4">Opening stock' + g + '</td><td class="n' + (L.open < 0 ? ' neg' : '') + '">' + fmt(L.open) + '</td></tr>' +
-    L.rows.map(x => '<tr><td>' + dStr(x.d) + '</td><td>' + esc(x.type) + (x.note ? ' <span class="tag ' + (x.flag ? (XST[x.st] || XST.qty)[1] : 't-info') + '">' + esc(x.note) + '</span>' : '') + '</td><td>' + esc(x.loc) + '</td><td class="n">' + n(x.inQ) + '</td><td class="n">' + n(x.outQ) + '</td><td class="n' + (x.bal < 0 ? ' neg' : '') + '"><b>' + fmt(x.bal) + '</b></td></tr>').join('') +
-    '<tr class="cb"><td>' + dStr(r[1]) + '</td><td colspan="4">Closing stock' + g + ' (' + u + ')</td><td class="n' + (L.close < 0 ? ' neg' : '') + '">' + fmt(L.close) + '</td></tr></tbody></table></div>' +
-    '<p class="small muted" style="margin:6px 0 0">' + (g ? GOD + ' stock = stock in ' + GOD + ' after that entry; transfers in and out of ' + GOD + ' count.' : 'Total stock = all godowns together after that entry. A transfer between WH, BB2 and BB1 is one line (from/to, out and in) and leaves the total as it is when both sides are entered; a transfer to another branch lowers it. So the total stays the same.') + '</p>';
+    // newest first: closing stock on top, then the entries newest → oldest, opening stock at the bottom
+    '<tr class="cb"><td>' + dStr(r[1]) + '</td><td colspan="4">Closing stock' + g + ' (' + u + ')</td><td class="n' + (L.close < 0 ? ' neg' : '') + '">' + fmt(L.close) + '</td></tr>' +
+    L.rows.slice().reverse().map(x => '<tr><td>' + dStr(x.d) + '</td><td>' + esc(x.type) + (x.note ? ' <span class="tag ' + (x.flag ? (XST[x.st] || XST.qty)[1] : 't-info') + '">' + esc(x.note) + '</span>' : '') + '</td><td>' + esc(x.loc) + '</td><td class="n">' + n(x.inQ) + '</td><td class="n">' + n(x.outQ) + '</td><td class="n' + (x.bal < 0 ? ' neg' : '') + '"><b>' + fmt(x.bal) + '</b></td></tr>').join('') +
+    '<tr class="ob"><td>' + dStr(r[0]) + '</td><td colspan="4">Opening stock' + g + '</td><td class="n' + (L.open < 0 ? ' neg' : '') + '">' + fmt(L.open) + '</td></tr></tbody></table></div>' +
+    '<p class="small muted" style="margin:6px 0 0">' + 'Newest on top. ' + (g ? GOD + ' stock = stock in ' + GOD + ' after that entry; transfers in and out of ' + GOD + ' count.' : 'Total stock = all godowns together after that entry. A transfer between WH, BB2 and BB1 is one line (from/to, out and in) and leaves the total as it is when both sides are entered; a transfer to another branch lowers it. So the total stays the same.') + '</p>';
 }
 function renderMove() {
   const r = moveRange();

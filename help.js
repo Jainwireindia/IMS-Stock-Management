@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   if (window.IMSHelp) return;
-  const HELP_VERSION = '1.1.4';
+  const HELP_VERSION = '1.1.5';
 
   const APPS = { all: 'Start here', items: 'Item Master', entry: 'Entry tool', dash: 'Dashboard', check: 'Sheet Check' };
   const k = s => '<kbd>' + s + '</kbd>';
@@ -261,7 +261,7 @@
     '<dl class="hd"><dt>Top movers</dt><dd>Best sellers in the period — Sales only; pieces and kg kept apart.</dd>' +
     '<dt>Slow & dead stock</dt><dd>Items with stock that are not selling.</dd>' +
     '<dt>Restock list</dt><dd>Items below their red level; "To order / make" brings them up to green.</dd>' +
-    '<dt>Stock movement</dt><dd>Every entry per item for the period you pick, with stock after each entry.</dd>' +
+    '<dt>Stock movement</dt><dd>Every entry per item for the period you pick, with stock after each entry. Newest on top: closing stock first, then the entries from newest to oldest, opening stock at the bottom. It stops at the "Entries up to" date; Current stock also counts rows entered after it (a day not finished yet), so the two can differ until that day is complete.</dd>' +
     '<dt>Month-end report</dt><dd>Opening, in, out and closing per category for a month.</dd></dl>' },
   { id: 'd-xfer', app: 'dash', title: 'Transfers report', short: 'Transfers between godowns and branches, and the ones not matched.', body:
     list(['Every transfer with From, To, Out and In.', '<b>Not matched</b>: one side is missing (a Transfer Out without its Transfer in, or the other way round) or the qty differs — enter the missing side.', 'Checked from 05-11-2026, the date the Godown column started.']) },
